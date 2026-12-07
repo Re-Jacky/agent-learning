@@ -1,0 +1,3220 @@
+{
+  "source": {
+    "file": "agentAgent面试题.pdf",
+    "note": "PDF题目经本地OCR提取并按主题归纳改写；其中产品行为、默认参数和价格可能随版本变化，具体案例请按当前版本核实。"
+  },
+  "categories": [
+    "基础概念",
+    "RAG 检索增强生成",
+    "核心机制",
+    "工具与可靠性",
+    "交互与安全",
+    "架构设计",
+    "多 Agent 协作",
+    "记忆与项目上下文",
+    "模型与成本"
+  ],
+  "scoring": {
+    "maxScorePerQuestion": 5,
+    "scoreLevels": [
+      {
+        "value": 0,
+        "label": "未答出",
+        "description": "没有说明核心概念或基本步骤。"
+      },
+      {
+        "value": 1,
+        "label": "能提关键词",
+        "description": "提到少量术语，但事实或逻辑缺口明显。"
+      },
+      {
+        "value": 2,
+        "label": "基本理解",
+        "description": "核心概念大致正确，但关键步骤或边界不完整。"
+      },
+      {
+        "value": 3,
+        "label": "回答完整",
+        "description": "主要流程正确，覆盖了问题核心。"
+      },
+      {
+        "value": 4,
+        "label": "能做权衡",
+        "description": "还能说明风险、适用条件和方案取舍。"
+      },
+      {
+        "value": 5,
+        "label": "可落地验证",
+        "description": "能给出实现边界、失败处理和验证方式。"
+      }
+    ],
+    "difficultyLevels": [
+      {
+        "level": 1,
+        "label": "入门",
+        "description": "解释定义和基本区别。"
+      },
+      {
+        "level": 2,
+        "label": "基础应用",
+        "description": "说明常见流程、组成部分和简单使用场景。"
+      },
+      {
+        "level": 3,
+        "label": "工程应用",
+        "description": "处理失败、状态、路由或运行时取舍。"
+      },
+      {
+        "level": 4,
+        "label": "系统设计",
+        "description": "综合多组件、策略、风险和验证方式。"
+      },
+      {
+        "level": 5,
+        "label": "深入权衡",
+        "description": "分析隔离边界、并发一致性或跨系统复杂约束。"
+      }
+    ],
+    "difficultyWeights": {
+      "1": 1,
+      "2": 1.25,
+      "3": 1.5,
+      "4": 1.75,
+      "5": 2
+    },
+    "formula": "只统计已自评题目：加权得分 = Σ(自评分 × 难度权重) / Σ(5 × 难度权重) × 100%。",
+    "uiHint": "每题答案展开后提供 0–5 分自评控件：0 未答出、1 关键词、2 基本理解、3 回答完整、4 能做权衡、5 可落地验证。未自评题不计入加权总分；自评分保存在当前浏览器。"
+  },
+  "questions": [
+    {
+      "id": "agent-vs-llm",
+      "category": "基础概念",
+      "difficulty": 1,
+      "source": "补充题库",
+      "question": "什么是 AI Agent？它和一次普通的 LLM 调用有什么区别？",
+      "keywords": [
+        "智能体",
+        "大语言模型",
+        "agent loop"
+      ],
+      "answer": [
+        "一句话：普通 LLM 调用是“一问一答”，Agent 是“围绕目标反复循环”。Agent 不是某个模型或框架，而是一个系统：它维护状态，让模型根据状态决定下一步（回答、调用工具、追问），应用端执行动作并把结果写回状态，再决定是否继续，直到完成目标或触发停止条件。LLM 通常只是其中负责理解和决策的部件。",
+        "判断标准看系统行为：①是否有外部动作（工具、API、文件）；②是否把中间结果反馈给模型并据此改变后续步骤；③是否有控制循环和停止条件。只满足“多调用了几次模型”或“套了某个框架”并不构成 Agent。自主程度是一个连续谱：从单次调用、带工具的调用、固定 Workflow，到模型自主选择路径的 Agent，越靠右灵活性越高，但成本、延迟和风险也越高，所以应从最简单的方案开始。"
+      ],
+      "keyPoints": [
+        "Agent = 模型 + 状态 + 工具/动作 + 控制循环 + 停止条件。",
+        "区分点是“能否根据中间结果动态决定后续行动”，不是用了哪个模型或框架。",
+        "自主程度是连续谱，能用简单方案解决就不要上 Agent。"
+      ],
+      "interviewTip": "先讲系统行为的差别，再用“查资料→发现不够→换关键词再查→给出结论”这样的例子说明，最后补一句何时不需要 Agent。",
+      "reference": {
+        "eyebrow": "AGENT · AUTONOMY SPECTRUM",
+        "title": "从 LLM 调用到 Agent 的自主程度谱",
+        "buttonLabel": "查看自主程度谱与最小 Agent 代码",
+        "hint": "原理 · 适用场景 · 取舍",
+        "intro": "同样是“用大模型做事”，控制权由谁掌握差别很大。下面从左到右，模型决定的部分越来越多；最后一张卡片给出一个最小 Agent 循环，帮你看清它到底多了什么。",
+        "methods": [
+          {
+            "title": "单次 LLM 调用",
+            "kind": "最简单",
+            "principle": "输入提示词，模型一次性输出结果，没有外部动作，也没有后续步骤。",
+            "when": "翻译、总结、分类、改写等一步可完成的任务。",
+            "tradeoff": "延迟低、成本低、最稳定；但不能获取实时信息，也无法验证自己的输出。"
+          },
+          {
+            "title": "带工具的单步调用",
+            "kind": "增强型",
+            "principle": "模型可以返回一次工具调用，应用执行后把结果交回模型生成最终回答，固定一轮。",
+            "when": "需要查一次天气、数据库或搜索，但路径明确的任务。",
+            "tradeoff": "能接入外部数据；仍是固定流程，结果不足时不会自己再试。"
+          },
+          {
+            "title": "Workflow / Chain",
+            "kind": "代码控制流程",
+            "principle": "由开发者预先写好步骤和分支，模型只在节点内工作（分类、抽取、生成）。",
+            "when": "流程稳定、需要可预测和可审计的业务。",
+            "tradeoff": "可控、易测试；遇到未预料的输入需要人工扩展流程。"
+          },
+          {
+            "title": "Agent 循环",
+            "kind": "模型决定路径",
+            "principle": "应用循环：把状态交给模型，模型选择动作；执行后把观察结果写回状态；直到模型给出最终回答或触发上限。",
+            "when": "路径事先不确定，需要根据中间结果调整的任务，如排查问题、调研、改代码。",
+            "tradeoff": "最灵活；但步数、成本和风险不确定，必须配步数上限、预算、权限和日志。",
+            "code": [
+              "type ToolCall = { id: string; name: string; args: unknown };",
+              "type ModelReply = { text?: string; toolCalls?: ToolCall[] };",
+              "type Message = { role: 'user' | 'assistant' | 'tool'; content: string; toolCallId?: string };",
+              "",
+              "async function runAgent(",
+              "  goal: string,",
+              "  callModel: (messages: Message[]) => Promise<ModelReply>,",
+              "  tools: Record<string, (args: unknown) => Promise<string>>,",
+              "  maxSteps = 8,",
+              "): Promise<string> {",
+              "  const messages: Message[] = [{ role: 'user', content: goal }];",
+              "  for (let step = 0; step < maxSteps; step++) {",
+              "    const reply = await callModel(messages);",
+              "    // 没有工具调用：模型认为可以直接回答，循环结束。",
+              "    if (!reply.toolCalls?.length) return reply.text ?? '';",
+              "    messages.push({ role: 'assistant', content: reply.text ?? '' });",
+              "    for (const call of reply.toolCalls) {",
+              "      const tool = tools[call.name];",
+              "      // 工具不存在或执行失败也要作为观察结果回写，让模型自己调整。",
+              "      const result = tool",
+              "        ? await tool(call.args).catch(e => `error: ${String(e)}`)",
+              "        : `error: unknown tool ${call.name}`;",
+              "      messages.push({ role: 'tool', content: result, toolCallId: call.id });",
+              "    }",
+              "  }",
+              "  return '达到步数上限，已停止。';",
+              "}"
+            ],
+            "codeNote": "这是教学用的最小骨架：省略了权限校验、参数 schema 校验、超时、预算和并行调用，这些在生产环境都必须补上。"
+          },
+          {
+            "title": "多 Agent",
+            "kind": "多个循环协作",
+            "principle": "多个 Agent 各自运行循环，由主管分派或彼此交接任务。",
+            "when": "任务可拆成相对独立的子任务，或需要不同工具和上下文隔离时。",
+            "tradeoff": "能并行和隔离上下文；协调、成本和调试复杂度显著上升。"
+          }
+        ],
+        "note": "一个常用的经验：先试单次调用，不够再加工具，再不够用 Workflow，最后才用 Agent；每升一级都要问“这一级的灵活性是否真的被需要”。"
+      }
+    },
+    {
+      "id": "agent-vs-workflow",
+      "category": "基础概念",
+      "difficulty": 1,
+      "source": "补充题库",
+      "question": "Agent、Workflow 和 Chain 有什么区别？什么时候选哪一种？",
+      "keywords": [
+        "工作流",
+        "编排",
+        "workflow",
+        "chain"
+      ],
+      "answer": [
+        "三者的区别在于“谁决定下一步”。Chain：开发者把组件按固定顺序串起来，上一步输出喂给下一步（如 提示词 → 模型 → 解析器），几乎没有分支。Workflow：开发者用代码显式编排任务级流程，包含条件分支、并行、重试、状态保存和人工审批；节点里可以放 Chain，也可以放 Agent。Agent：把一部分控制权交给模型，让它根据运行时上下文选择下一步或工具。术语在不同框架里略有差异，以所用框架的定义为准。",
+        "选型思路：步骤固定、线性处理用 Chain；需要分支、状态、恢复、审批或合规留痕用 Workflow；只有路径确实无法提前写出来、需要模型动态决策时才用 Agent。实际系统多是混合：外层 Workflow 管住边界和副作用，局部不确定的步骤交给 Agent，并给 Agent 限定工具、步数和预算。"
+      ],
+      "keyPoints": [
+        "Chain：固定顺序的组件组合；Workflow：显式编排的任务流程；Agent：模型动态决定路径。",
+        "控制权越多交给模型，灵活性越高，可预测性、可测试性越低。",
+        "常见做法是外层 Workflow + 局部 Agent，并为 Agent 设定预算和权限边界。"
+      ],
+      "interviewTip": "用同一个任务（如处理退款申请）分别说明三种做法，比较“谁决定下一步、怎么测试、失败怎么恢复”。",
+      "reference": {
+        "eyebrow": "AGENT · ORCHESTRATION",
+        "title": "Chain、Workflow、Agent 对比示例",
+        "buttonLabel": "查看三种编排方式的代码对比",
+        "hint": "原理 · 适用场景 · 取舍",
+        "intro": "用同一个“客服工单处理”场景，对比三种编排的写法。重点看：下一步由代码决定，还是由模型决定。",
+        "methods": [
+          {
+            "title": "Chain：固定顺序",
+            "kind": "组件串联",
+            "principle": "每一步的输出直接作为下一步的输入，没有分支。",
+            "when": "步骤固定的文本处理，如 摘要 → 翻译 → 格式化。",
+            "tradeoff": "最简单、最容易测试；只要任务需要分支或重试就会变得笨拙。",
+            "code": [
+              "async function summarizeThenTranslate(text: string, llm: (p: string) => Promise<string>) {",
+              "  const summary = await llm(`请总结：${text}`);",
+              "  return llm(`请翻译成英文：${summary}`);",
+              "}"
+            ]
+          },
+          {
+            "title": "Workflow：代码决定分支",
+            "kind": "显式编排",
+            "principle": "代码里写好 if/else、并行、重试和状态流转；模型只负责节点内的分类或生成。",
+            "when": "流程稳定、需要审计的业务，如工单分流、审批、订单处理。",
+            "tradeoff": "可预测、易测试、便于加审批和补偿；但新情况必须由人修改流程。",
+            "code": [
+              "type Ticket = { id: string; text: string };",
+              "",
+              "async function handleTicket(",
+              "  t: Ticket,",
+              "  classify: (text: string) => Promise<'refund' | 'bug' | 'other'>,",
+              "  steps: Record<string, (t: Ticket) => Promise<void>>,",
+              ") {",
+              "  const kind = await classify(t.text); // 模型只做分类",
+              "  if (kind === 'refund') await steps.checkOrder!(t); // 路径由代码决定",
+              "  if (kind === 'refund') await steps.requestApproval!(t);",
+              "  else if (kind === 'bug') await steps.createIssue!(t);",
+              "  else await steps.assignToHuman!(t);",
+              "}"
+            ],
+            "codeNote": "分类结果建议用结构化输出（枚举）约束；分类失败或置信度低时应有兜底分支。"
+          },
+          {
+            "title": "Agent：模型决定下一步",
+            "kind": "动态决策",
+            "principle": "把工单交给模型，并提供一组工具；模型自行决定查订单、查知识库、追问还是升级人工。",
+            "when": "问题类型开放、需要多轮探索的场景。",
+            "tradeoff": "覆盖面广；但每次路径可能不同，必须限定工具权限、步数和预算，并记录完整轨迹。",
+            "code": [
+              "const allowedTools = ['searchOrder', 'searchKnowledge', 'askUser', 'escalateToHuman'] as const;",
+              "",
+              "type AgentPolicy = { maxSteps: number; maxCostUsd: number; tools: readonly string[] };",
+              "const policy: AgentPolicy = { maxSteps: 6, maxCostUsd: 0.2, tools: allowedTools };",
+              "// 把 policy 传入前面的 runAgent 循环：模型只能从白名单工具里选，",
+              "// 超过步数或预算就停止并转人工。"
+            ],
+            "codeNote": "关键不在循环本身，而在 policy：能做什么、做多久、花多少，都由代码强制。"
+          },
+          {
+            "title": "混合：Workflow 外壳 + Agent 内核",
+            "kind": "实际常见",
+            "principle": "外层 Workflow 处理身份验证、审批、扣款等确定性环节，只有“调研原因”这类不确定步骤交给 Agent。",
+            "when": "既要灵活处理开放问题，又不能让模型直接碰高风险操作的系统。",
+            "tradeoff": "兼顾灵活与安全；需要明确定义 Agent 的输入输出边界和失败回退。"
+          }
+        ],
+        "note": "决策口诀：能写成固定步骤就别让模型选；需要分支就用 Workflow；确实无法预知路径才引入 Agent。"
+      }
+    },
+    {
+      "id": "rag-vs-agent",
+      "category": "基础概念",
+      "difficulty": 2,
+      "source": "补充题库",
+      "question": "RAG 和 Agent 是什么关系？RAG 算 Agent 吗？",
+      "keywords": [
+        "检索增强生成",
+        "retrieval",
+        "向量数据库",
+        "知识库"
+      ],
+      "answer": [
+        "RAG（检索增强生成）是一种“先查资料再回答”的模式：检索相关片段 → 放进模型上下文 → 生成有依据的回答，解决的是“模型不知道私有或最新信息”的问题。Agent 是目标驱动的决策与行动系统，解决的是“如何一步步把事情做成”。两者不在同一个层面：RAG 是一种信息获取方式，Agent 是一种控制方式。",
+        "固定流程的 RAG（每次都是检索→生成）通常不算 Agent。当系统开始根据检索结果决定下一步——例如结果不够就改写查询再检索、选择不同知识库、结合其他工具核对——就成了 Agentic RAG：此时 RAG 是 Agent 的一个工具。用了向量数据库不等于用了 Agent；用了 Agent 也不意味着必须用 RAG。"
+      ],
+      "keyPoints": [
+        "RAG 解决“信息从哪来”，Agent 解决“下一步做什么”。",
+        "固定的检索→生成是 RAG 流水线；由模型决定是否再检索、查哪里，才是 Agentic RAG。",
+        "两者可以独立使用，也可以组合：RAG 常作为 Agent 的一个工具。"
+      ],
+      "interviewTip": "用“固定检索问答”和“根据检索结果决定是否换查询/换数据源”的对比说明关系，并强调 Agentic RAG 会增加成本和不确定性。",
+      "reference": {
+        "eyebrow": "RAG · FROM PIPELINE TO AGENTIC",
+        "title": "RAG 与 Agent 的四种组合形态",
+        "buttonLabel": "查看 RAG 与 Agent 的组合形态",
+        "hint": "原理 · 适用场景 · 取舍",
+        "intro": "RAG 和 Agent 是可以叠加的。下面按控制权从少到多列出四种常见形态，并给出 Agentic RAG 的最小代码。",
+        "methods": [
+          {
+            "title": "固定 RAG 流水线",
+            "kind": "无 Agent",
+            "principle": "每次请求固定执行：检索 → 组装上下文 → 生成，没有决策分支。",
+            "when": "FAQ、文档问答等问题类型单一的场景。",
+            "tradeoff": "简单、稳定、延迟可预测；一次检索不到就无法自救。"
+          },
+          {
+            "title": "带路由的 RAG",
+            "kind": "轻量决策",
+            "principle": "先判断问题类型：闲聊直接回答，业务问题检索哪个知识库，无需检索的跳过检索。",
+            "when": "有多个知识库，或有一部分问题根本不需要检索时。",
+            "tradeoff": "省成本、提升相关性；路由错误会导致漏查或误查，需要评测路由准确率。"
+          },
+          {
+            "title": "Agentic RAG",
+            "kind": "Agent 使用检索工具",
+            "principle": "检索被封装成工具；模型检查结果是否足够，不够就改写查询、换知识库或再次检索，足够后才生成回答。",
+            "when": "多跳问题、需要综合多处资料或检索结果质量不稳定的场景。",
+            "tradeoff": "召回更全；但延迟和成本增加，必须限制检索轮数，并防止无休止地换查询。",
+            "code": [
+              "type Retrieve = (query: string) => Promise<{ id: string; text: string }[]>;",
+              "type Judge = (question: string, docs: string[]) => Promise<{ enough: boolean; nextQuery?: string }>;",
+              "",
+              "async function agenticRag(",
+              "  question: string,",
+              "  retrieve: Retrieve,",
+              "  judge: Judge,",
+              "  generate: (q: string, docs: string[]) => Promise<string>,",
+              "  maxRounds = 3,",
+              ") {",
+              "  const seen = new Map<string, string>();",
+              "  let query = question;",
+              "  for (let round = 0; round < maxRounds; round++) {",
+              "    for (const d of await retrieve(query)) seen.set(d.id, d.text);",
+              "    const verdict = await judge(question, [...seen.values()]);",
+              "    // 证据足够，或模型没有给出新的查询，就停止检索。",
+              "    if (verdict.enough || !verdict.nextQuery) break;",
+              "    query = verdict.nextQuery;",
+              "  }",
+              "  return generate(question, [...seen.values()]);",
+              "}"
+            ],
+            "codeNote": "judge 可以是模型调用，也可以是规则（如最高相似度低于阈值）；maxRounds 是防止循环的硬上限。"
+          },
+          {
+            "title": "Agent 的多个检索源之一",
+            "kind": "RAG 是工具",
+            "principle": "Agent 同时拥有搜索引擎、数据库、知识库 RAG、代码仓库等工具，RAG 只是其中之一。",
+            "when": "任务不止要查资料，还要执行操作（如查完文档后修改配置）。",
+            "tradeoff": "能力最完整；工具选择和权限管理更复杂，需要清晰的工具描述。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-ingestion-pipeline",
+      "category": "RAG 检索增强生成",
+      "difficulty": 2,
+      "source": "RAG 专项补充",
+      "question": "从原始文档到回答，RAG 的入库和在线查询链路分别有哪些步骤？",
+      "keywords": [
+        "文档解析",
+        "切分",
+        "元数据",
+        "embedding",
+        "向量索引",
+        "增量更新"
+      ],
+      "answer": [
+        "把 RAG 想成两条链路。离线入库链路负责“把资料变成可检索的索引”：①接入与解析（PDF、网页、Confluence 等，扫描件需 OCR），尽量保留标题、段落、表格结构；②清洗与去重；③给文档和片段分配稳定 ID，并附上来源、版本、更新时间和访问范围等元数据；④按合适粒度切分；⑤生成 embedding（向量）；⑥写入向量索引，需要精确词匹配时再建关键词（BM25/倒排）索引。",
+        "在线查询链路负责“用户提问时找到证据并回答”：①验证身份并确定可访问范围；②对问题做规范化或改写；③检索候选（向量、关键词或混合），按权限/元数据过滤；④重排并去重；⑤在上下文预算内组装证据；⑥生成回答，并带上来源引用，证据不足时说明不知道。",
+        "两条链路通过“稳定 ID + 元数据 + 版本”衔接。文档更新要幂等地增量重建受影响的片段，删除和撤权也要传播到索引和缓存；同时监控索引新鲜度（文档更新到可被检索之间的延迟）。向量数据库只是链路中的一个组件，不等于完整 RAG。"
+      ],
+      "keyPoints": [
+        "离线入库：解析 → 清洗去重 → 稳定 ID/元数据 → 切分 → embedding → 索引。",
+        "在线查询：身份与权限 → 查询改写 → 检索与过滤 → 重排 → 上下文组装 → 带引用生成。",
+        "增量更新、删除传播、版本和索引新鲜度，是生产可用与否的关键。"
+      ],
+      "interviewTip": "先画出“离线 / 在线”两条链路，再对每一步说清输入、输出和可观测指标（如解析失败率、索引延迟、召回率）。",
+      "reference": {
+        "eyebrow": "RAG · PIPELINE IN CODE",
+        "title": "RAG 入库与查询链路拆解",
+        "buttonLabel": "查看链路各步骤与代码",
+        "hint": "原理 · 适用场景 · 取舍",
+        "intro": "下面把链路拆成几个最容易出错的环节，并给出最小 TypeScript 示例。解析器、embedding 接口和向量库需要替换为项目实际使用的组件。",
+        "methods": [
+          {
+            "title": "稳定 ID 与元数据",
+            "kind": "入库 · 标识",
+            "principle": "chunk ID 由“文档 ID + 内容哈希（或章节位置）”生成，内容不变时 ID 不变；元数据记录来源、版本、更新时间、权限范围。",
+            "when": "需要增量更新、去重、引用溯源和权限过滤的任何 RAG。",
+            "tradeoff": "ID 稳定才能幂等更新；若用随机 ID，每次重建都会产生重复数据。哈希需包含影响语义的全部文本。",
+            "code": [
+              "import { createHash } from 'node:crypto';",
+              "",
+              "type ChunkRecord = {",
+              "  id: string;",
+              "  docId: string;",
+              "  revision: number;",
+              "  text: string;",
+              "  acl: string[]; // 可访问的角色或用户组",
+              "  updatedAt: string;",
+              "};",
+              "",
+              "function makeChunk(docId: string, revision: number, text: string, acl: string[]): ChunkRecord {",
+              "  // 内容哈希让“文本没变”的片段保持相同 ID，更新时可直接跳过。",
+              "  const hash = createHash('sha256').update(text).digest('hex').slice(0, 16);",
+              "  return { id: `${docId}:${hash}`, docId, revision, text, acl, updatedAt: new Date().toISOString() };",
+              "}"
+            ]
+          },
+          {
+            "title": "增量更新与删除",
+            "kind": "入库 · 同步",
+            "principle": "文档变更时只处理差异：新增的写入，内容变化的先写新再删旧，不存在的做删除；删除要同时清理向量索引、关键词索引和缓存。",
+            "when": "文档会频繁变更或被撤权的知识库。",
+            "tradeoff": "比全量重建省成本；但需要保证操作幂等，并能处理中途失败后的重放。",
+            "code": [
+              "type Index = {",
+              "  upsert(chunks: ChunkRecord[]): Promise<void>;",
+              "  deleteByIds(ids: string[]): Promise<void>;",
+              "  idsByDoc(docId: string): Promise<string[]>;",
+              "};",
+              "",
+              "async function syncDocument(docId: string, next: ChunkRecord[], index: Index) {",
+              "  const oldIds = new Set(await index.idsByDoc(docId));",
+              "  const nextIds = new Set(next.map(c => c.id));",
+              "  // 先写入新片段，再删除已不存在的旧片段，避免出现查询空窗期。",
+              "  await index.upsert(next.filter(c => !oldIds.has(c.id)));",
+              "  await index.deleteByIds([...oldIds].filter(id => !nextIds.has(id)));",
+              "}"
+            ],
+            "codeNote": "示例没有包含失败重试和事件水位；生产环境需要记录处理进度，保证事件可重放。"
+          },
+          {
+            "title": "在线查询：检索与权限过滤",
+            "kind": "查询 · 召回",
+            "principle": "先根据登录态得到可访问范围，再检索并过滤；把过滤条件作为检索的约束，而不是由用户输入决定。",
+            "when": "多用户、多租户或有访问控制的知识库。",
+            "tradeoff": "权限必须在服务端由可信上下文决定；向量库的过滤只是候选约束，最终进入模型前还应校验。",
+            "code": [
+              "type Hit = { chunk: ChunkRecord; score: number };",
+              "",
+              "async function retrieveForUser(",
+              "  query: string,",
+              "  userGroups: string[], // 来自认证会话，而非用户输入",
+              "  search: (q: string, k: number) => Promise<Hit[]>,",
+              "): Promise<Hit[]> {",
+              "  const candidates = await search(query, 20);",
+              "  // 再次校验权限：任一用户组命中即可访问。",
+              "  return candidates.filter(h => h.chunk.acl.some(g => userGroups.includes(g))).slice(0, 5);",
+              "}"
+            ]
+          },
+          {
+            "title": "索引新鲜度监控",
+            "kind": "运维",
+            "principle": "记录“文档最后更新时间”与“索引完成时间”的差，设置告警；对关键知识库抽样验证最新内容能被检索到。",
+            "when": "对时效性有要求（制度、价格、故障处理手册）的场景。",
+            "tradeoff": "能及早发现同步管线卡住；但需要事先为每个数据源定义可接受的延迟。"
+          }
+        ],
+        "note": "更完整的切分、调优、评测和多租户安全，可分别参考 RAG 切分、检索调优、评测和生产安全这几道题的详解。"
+      }
+    },
+    {
+      "id": "agent-loop",
+      "category": "核心机制",
+      "difficulty": 2,
+      "source": "补充题库",
+      "question": "请描述一个 Agent 的典型执行闭环。",
+      "keywords": [
+        "观察",
+        "规划",
+        "行动",
+        "反馈",
+        "停止条件"
+      ],
+      "answer": [
+        "一句话概括：Agent 是“感知 → 决策 → 行动 → 观察 → 更新状态”的循环，直到满足停止条件。具体分五步：①组装状态：把用户目标、对话历史、约束、已完成步骤和可用工具整理成当前上下文；②决策：模型据此选择下一步——直接回答、调用工具、请求用户补充信息，或调整计划；③行动：应用端对模型提出的工具调用做存在性、参数和权限校验，通过后才真正执行（高影响操作需用户确认）；④观察：把工具结果或错误作为新的观察写回状态，不默认视为成功；⑤判断：检查目标是否达成，未达成则带着新状态回到第②步。",
+        "闭环必须有明确的停止条件：目标完成、用户取消、达到步骤/时间/token/费用上限、连续失败或无进展、需要人工介入。失败要分类处理：参数错误让模型修正，瞬时故障做有限重试，权限或不可恢复错误则终止或升级给人。例如“查订单并退款”：先查订单（成功→写入状态），再调用退款；若退款超时，不能假设成功，应先查询状态再决定重试，避免重复扣款。生产环境还需记录每轮 trace，用于调试、审计和评测。"
+      ],
+      "keyPoints": [
+        "状态 → 决策 → 动作 → 观察结果 → 更新状态，循环往复。",
+        "模型只提出动作；校验、授权和执行由应用端负责。",
+        "循环必须有完成条件、步数/时间/预算上限，以及失败和无进展的兜底。",
+        "工具结果（含失败）都要回写状态；有副作用的操作要考虑幂等和人工确认。"
+      ],
+      "interviewTip": "用一个小例子（如查询并退款）走完整个循环，尤其说明工具失败或超时时状态如何变化、何时停止。",
+      "reference": {
+        "eyebrow": "AGENT · LOOP PATTERNS",
+        "title": "常见 Agent 执行范式",
+        "buttonLabel": "查看 5 种常见执行范式",
+        "hint": "原理 · 适用场景 · 取舍",
+        "intro": "“典型闭环”有多种实现形态，核心都是循环推进状态，差别在于规划与反馈发生的位置。实际系统常把它们组合使用。",
+        "methods": [
+          {
+            "title": "ReAct（推理 + 行动交替）",
+            "kind": "基础范式",
+            "principle": "每一轮模型先给出简短思考，再选择一个工具调用，拿到观察结果后进入下一轮，直到给出最终答案。",
+            "when": "路径不确定、需要根据中间结果动态调整的任务，如检索问答、排查问题。",
+            "tradeoff": "灵活、实现简单；但每步都要调用模型，长任务成本高，缺少全局规划时容易绕路或循环。"
+          },
+          {
+            "title": "Plan-and-Execute（先规划后执行）",
+            "kind": "规划型",
+            "principle": "先由规划器生成多步计划，执行器逐步完成；步骤失败或结果偏离时再触发重新规划。",
+            "when": "步骤较多、结构相对清晰的任务，如报告生成、数据处理流水线。",
+            "tradeoff": "全局性好、可并行、执行步骤可用更小的模型；但计划可能过时，需要设计重规划机制。"
+          },
+          {
+            "title": "Reflexion / 自我反思",
+            "kind": "反馈增强",
+            "principle": "一次尝试后由评估器或模型自己检查结果，把失败原因总结为反思，带入下一次尝试。",
+            "when": "有明确可验证结果的任务，如代码生成加测试、结构化输出校验。",
+            "tradeoff": "能显著提升成功率；但增加延迟和成本，且评估信号不可靠时可能越改越偏，需设置重试上限。与 ReAct 的区别：ReAct 是步骤级反馈（每步行动后立即观察），Reflexion 是尝试级反馈（整次尝试结束后评估，把失败原因写成文字反思存入记忆，下一次尝试带上）。两者不是替代关系，常把 ReAct 作为单次尝试的执行方式，Reflexion 作为外层重试。"
+          },
+          {
+            "title": "Workflow / 固定编排",
+            "kind": "确定性流程",
+            "principle": "由代码预先定义步骤和分支，模型只在节点内做分类、抽取或生成，不决定整体流程。",
+            "when": "流程稳定、对可控性和合规要求高的场景，如审批、工单分流。",
+            "tradeoff": "可预测、易测试、成本低；灵活性差，遇到未预期的输入需要人工扩展流程。"
+          },
+          {
+            "title": "多 Agent 协作 / Human-in-the-loop",
+            "kind": "组织形态",
+            "principle": "由主管 Agent 拆分任务并分派给专职子 Agent，再汇总结果；关键节点可暂停等待人工确认或修正。",
+            "when": "任务可按角色或领域拆分，或包含高风险、不可逆操作的场景。",
+            "tradeoff": "上下文隔离、职责清晰；但通信、协调和调试成本高，不是必要时不应过早引入多 Agent。"
+          }
+        ],
+        "note": "选型建议：先用最简单的方案（单次调用或固定 Workflow），只有在任务需要动态决策时才升级到 ReAct 或规划型 Agent。"
+      }
+    },
+    {
+      "id": "tool-calling",
+      "category": "核心机制",
+      "difficulty": 2,
+      "source": "补充题库",
+      "question": "Agent 的 Tool Calling 完整链路是什么？如何设计一个可靠的工具？",
+      "keywords": [
+        "function calling",
+        "工具调用",
+        "JSON Schema",
+        "参数校验",
+        "幂等",
+        "权限"
+      ],
+      "answer": [
+        "完整链路分六步：①注册：把工具的名称、描述和参数 JSON Schema 随请求交给模型；②提出调用：模型返回结构化的工具名和参数（可能是多个，也可能没有）；③校验与授权：应用端检查工具是否存在、参数是否符合 schema、调用者是否有权限，高影响操作要求用户确认；④执行：带超时、限流和审计地执行，彼此独立的调用可以并行；⑤回填：把结果或错误按统一格式作为工具消息写回对话，并与对应的调用 ID 关联；⑥继续：模型基于结果决定再次调用工具、追问用户或给出最终回答。关键是模型只提出调用意图，不等于工具已经执行，校验、授权和执行都在应用端。",
+        "可靠的工具可以从三层设计。定义层：职责单一，名称和描述写清“做什么、何时用、何时不用”，参数 schema 标明必填项、类型、范围和枚举，工具数量克制，避免功能重叠让模型选错。执行层：最小权限（权限取决于当前用户而非模型）；设置超时和有限重试；写操作用幂等键避免重试造成重复执行；不可逆操作先预览或确认；全程记录审计日志。返回层：结果结构化、精简，并对过长输出截断或分页；错误要带类型和可操作的提示（如参数错误、无权限、可重试），让模型知道是修正参数、重试还是放弃。另外，工具返回的网页、文件等内容属于不可信数据，不能当作指令执行，防止间接提示注入。"
+      ],
+      "keyPoints": [
+        "链路：注册定义 → 模型提出调用 → 校验授权 → 执行 → 结果回填 → 模型继续决策。",
+        "模型负责提出结构化动作，应用负责验证、授权与执行；安全边界要在执行端落实，不能只靠提示词。",
+        "可靠工具三层：定义清晰（单一职责、严格 schema）、执行可控（最小权限、超时、幂等、审计）、返回可用（精简、结构化、错误可操作）。",
+        "工具返回内容是不可信数据，要防间接提示注入；写操作要考虑幂等和人工确认。"
+      ],
+      "interviewTip": "按“注册—提出—校验—执行—回填—继续”讲链路，再按定义、执行、返回三层讲可靠性；举一个有副作用的工具（如退款），说明幂等键和用户确认怎么用。",
+      "reference": {
+        "eyebrow": "AGENT · TOOL RELIABILITY",
+        "title": "常见工具可靠性手段",
+        "buttonLabel": "查看 6 种常见可靠性手段",
+        "hint": "原理 · 适用场景 · 取舍",
+        "intro": "模型的输出不可完全信任，工具的可靠性主要靠执行端的工程手段来保证。下面是常见做法，可按工具风险组合使用。",
+        "methods": [
+          {
+            "title": "Schema 校验",
+            "kind": "输入防线",
+            "principle": "用 JSON Schema 或类型库（如 Zod）校验工具名、必填项、类型、范围和枚举，不合法的调用不执行，并把具体错误返回给模型。",
+            "when": "所有工具都应该有，是最基础的一层。",
+            "tradeoff": "成本低、收益高；但只能保证格式合法，不能保证语义正确，业务规则仍需在执行端检查。"
+          },
+          {
+            "title": "超时与有限重试",
+            "kind": "故障处理",
+            "principle": "为每次调用设置超时；对网络抖动等瞬时错误按退避策略重试有限次数；参数错误和权限错误不重试。",
+            "when": "依赖外部服务、网络或第三方 API 的工具。",
+            "tradeoff": "提升成功率；但重试会放大延迟，对有副作用的操作必须配合幂等，否则可能重复执行。"
+          },
+          {
+            "title": "幂等键",
+            "kind": "副作用控制",
+            "principle": "写操作携带唯一幂等键，服务端据此识别重复请求，返回首次结果而不是再次执行。",
+            "when": "支付、退款、下单、发送消息等不能重复执行的操作。",
+            "tradeoff": "能安全重试；但需要服务端存储键和结果，并设计过期策略。"
+          },
+          {
+            "title": "最小权限与人工确认",
+            "kind": "安全边界",
+            "principle": "权限按当前用户和任务范围授予，而非按模型；高影响或不可逆操作先预览，再由用户确认后执行。",
+            "when": "删除数据、转账、对外发送、修改生产环境等场景。",
+            "tradeoff": "显著降低风险；但确认会打断流程，应只对高风险操作启用，避免用户习惯性点同意。"
+          },
+          {
+            "title": "可操作的错误返回",
+            "kind": "反馈设计",
+            "principle": "返回结构化错误，包含类型、原因和下一步建议（修正参数、稍后重试、无权限放弃），而不是只抛一段异常堆栈。",
+            "when": "需要模型根据失败结果自行修正的 Agent 循环。",
+            "tradeoff": "让模型更容易自我纠错；但错误信息不要泄露内部细节或敏感数据。"
+          },
+          {
+            "title": "输出截断与不可信内容隔离",
+            "kind": "上下文与安全",
+            "principle": "对过长输出做截断、分页或摘要；把网页、文件等外部内容标为数据，不当作指令执行，防止间接提示注入。",
+            "when": "搜索、网页抓取、读文件、查询数据库等返回内容较大或来源不可控的工具。",
+            "tradeoff": "节省上下文并降低被注入的风险；但截断可能丢失关键信息，需要提供继续读取的方式。"
+          }
+        ],
+        "note": "按风险分级：只读工具以校验和超时为主；写操作加幂等和审计；高影响操作再加人工确认。所有安全边界都要落在执行端，不能只靠提示词。"
+      }
+    },
+    {
+      "id": "agent-memory",
+      "category": "记忆与项目上下文",
+      "difficulty": 2,
+      "source": "补充题库",
+      "question": "Agent 的记忆可以如何设计？短期记忆和长期记忆有什么区别？",
+      "keywords": [
+        "memory",
+        "上下文窗口",
+        "向量检索",
+        "会话状态"
+      ],
+      "answer": [
+        "按“生命周期”区分三层记忆。工作记忆（短期）：当前上下文窗口里的消息，生命周期是单次对话，容量受窗口限制。会话/任务状态：本次任务的步骤、变量、已完成项、工具结果，通常用结构化状态保存，可在上下文压缩后重新加载。长期记忆：跨会话保存的少量有价值信息（用户偏好、稳定事实、过往结论），需要时检索。三者不一定都要向量数据库：工作记忆就是上下文，任务状态可用 JSON/数据库，长期记忆可以用键值、文档或向量检索，取决于访问方式。",
+        "设计要回答五个问题：写什么（只存有长期价值、可复用的信息，而非整段聊天）、何时写（任务结束或明确事件触发）、怎么检索（按相关性、时效和类别，而非全部塞入）、怎么更新（冲突时以新信息为准，保留来源和时间）、怎么删除（用户可查看、纠正、删除，设置保留期限）。历史对话无差别全塞进上下文既贵又会稀释注意力，应结合摘要、结构化状态和按需检索。",
+        "务必考虑隐私和安全：不要存敏感信息，或存前脱敏；长期记忆也可能被错误或恶意内容污染，使用前要标注来源并可纠错。先判断应用是否真的需要跨会话记忆，很多场景只需要任务状态。"
+      ],
+      "keyPoints": [
+        "按生命周期区分：上下文窗口（工作记忆）、任务状态、跨会话长期记忆。",
+        "设计要覆盖：写什么、何时写、怎么检索、怎么更新、怎么删除。",
+        "隐私、时效、可纠错和可删除，是记忆系统的必备能力。"
+      ],
+      "interviewTip": "先判断是否真的需要跨会话记忆，再按“写入—检索—更新—删除”讲设计，最后补充隐私。",
+      "reference": {
+        "eyebrow": "AGENT · MEMORY DESIGN",
+        "title": "Agent 记忆的三层设计与实现",
+        "buttonLabel": "查看记忆分层与代码",
+        "hint": "原理 · 适用场景 · 取舍",
+        "intro": "记忆可以按生命周期、存储形式、读写策略来设计。下面按层次给出做法和最小实现。",
+        "methods": [
+          {
+            "title": "工作记忆：上下文窗口",
+            "kind": "短期",
+            "principle": "当前对话的消息就是工作记忆；窗口接近上限时，把旧内容摘要或压缩，保留目标、约束和关键结果。",
+            "when": "单次对话内的连续任务。",
+            "tradeoff": "无需额外存储；但容量有限，摘要有损，关键事实需另存。"
+          },
+          {
+            "title": "任务状态：结构化保存",
+            "kind": "会话级",
+            "principle": "把目标、已完成步骤、关键变量和待办保存为结构化状态，每轮更新，并在需要时注入上下文。",
+            "when": "多步骤任务、可恢复的长任务。",
+            "tradeoff": "可在压缩或崩溃后恢复；需要定义清晰的状态结构并保持更新。",
+            "code": [
+              "type TaskState = {",
+              "  goal: string;",
+              "  constraints: string[];",
+              "  completed: { step: string; result: string }[];",
+              "  pending: string[];",
+              "  facts: Record<string, string>; // 已确认的关键事实",
+              "};",
+              "",
+              "function renderState(s: TaskState): string {",
+              "  return [",
+              "    `目标：${s.goal}`,",
+              "    `约束：${s.constraints.join('；') || '无'}`,",
+              "    `已完成：${s.completed.map(c => `${c.step}（${c.result}）`).join('；') || '无'}`,",
+              "    `待办：${s.pending.join('；') || '无'}`,",
+              "  ].join(String.fromCharCode(10));",
+              "}"
+            ]
+          },
+          {
+            "title": "长期记忆：写入与检索",
+            "kind": "跨会话",
+            "principle": "写入前做价值判断、去重和脱敏；检索时结合相关性、时效和使用频率打分，只取少量最相关的记忆。",
+            "when": "用户偏好、项目约定、已验证经验。",
+            "tradeoff": "提升个性化；但需要避免记忆污染、过期信息和隐私风险。",
+            "code": [
+              "type Memory = { id: string; text: string; embedding: number[]; createdAt: number; lastUsedAt: number; uses: number };",
+              "",
+              "function score(m: Memory, queryVec: number[], now: number, cosine: (a: number[], b: number[]) => number): number {",
+              "  const relevance = cosine(m.embedding, queryVec);",
+              "  const ageDays = (now - m.createdAt) / 86_400_000;",
+              "  const recency = Math.exp(-ageDays / 30); // 越新权重越高，30 天为尺度",
+              "  const usage = Math.min(1, m.uses / 10);",
+              "  return 0.7 * relevance + 0.2 * recency + 0.1 * usage; // 权重仅示意，需按数据调优",
+              "}"
+            ],
+            "codeNote": "权重只是示例，应以评测集上的检索效果为准；时效衰减不适用于“永久有效”的事实，需要按类别区分。"
+          },
+          {
+            "title": "更新、纠错与删除",
+            "kind": "维护",
+            "principle": "新信息与旧记忆冲突时更新并保留来源和时间；允许用户查看、纠正和删除；为记忆设置保留期限。",
+            "when": "任何存储个人信息的系统。",
+            "tradeoff": "避免记忆越存越乱；需要提供管理界面和审计。"
+          },
+          {
+            "title": "何时不需要长期记忆",
+            "kind": "取舍",
+            "principle": "如果任务只在单次会话内完成，用任务状态即可；仅当跨会话个性化有明确价值时再引入长期记忆。",
+            "when": "设计初期的范围判断。",
+            "tradeoff": "不引入长期记忆能显著降低隐私、一致性和维护成本。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "react-vs-plan-execute",
+      "category": "核心机制",
+      "difficulty": 3,
+      "source": "补充题库",
+      "question": "ReAct 和 Plan-and-Execute 有什么不同？各自适合什么场景？",
+      "keywords": [
+        "ReAct",
+        "规划",
+        "执行",
+        "反思"
+      ],
+      "answer": [
+        "ReAct（Reason + Act）是“边想边做”：每一轮根据当前观察选一个动作，执行后看结果再决定下一轮，如此交替。优点是适应性强，遇到意外可以立刻调整；缺点是每步都要调用模型，轮次多时成本和延迟高，且缺少全局视角，容易绕路或重复。生产中应记录可观测的动作和简短依据，不需要把模型完整的内部推理暴露出来。",
+        "Plan-and-Execute 是“先规划后执行”：规划器先产出一个可检查的多步计划，执行器按步骤完成。优点是结构清晰、能展示进度、步骤间可并行，执行步骤还可以用更小的模型；缺点是计划可能因新信息而过时，所以需要在步骤失败或结果偏离时重新规划。",
+        "怎么选：任务不确定性高、一步结果会改变下一步，用 ReAct；步骤多、结构相对清晰、想要可审阅的计划，用 Plan-and-Execute。两者常结合：先给出粗略计划，每个步骤内部再用 ReAct 处理细节，必要时回到规划器修订计划。"
+      ],
+      "keyPoints": [
+        "ReAct：观察驱动、逐步决策；灵活，但成本和绕路风险高。",
+        "Plan-and-Execute：先出计划再执行；结构清晰，但要处理计划失效和重新规划。",
+        "混合最常见：粗计划 + 步骤内 ReAct + 失败时重规划。"
+      ],
+      "interviewTip": "从任务不确定性、步骤数量、成本和可观测性四个角度比较，并讲清重规划的触发条件。",
+      "reference": {
+        "eyebrow": "AGENT · REACT VS PLAN-EXECUTE",
+        "title": "两种范式的代码骨架",
+        "buttonLabel": "查看两种范式的代码骨架",
+        "hint": "原理 · 适用场景 · 取舍",
+        "intro": "下面用精简代码对比两种范式的控制流。重点看“计划在哪里产生”和“失败后怎么办”。",
+        "methods": [
+          {
+            "title": "ReAct 循环",
+            "kind": "边想边做",
+            "principle": "每轮：模型根据历史选择动作 → 执行 → 把观察结果追加到历史 → 下一轮。",
+            "when": "排查问题、检索问答、需要根据中间结果决定下一步的任务。",
+            "tradeoff": "适应性强；但缺少全局计划，要靠步数上限和无进展检测防止绕圈。",
+            "code": [
+              "type Action = { type: 'tool'; name: string; args: unknown } | { type: 'finish'; answer: string };",
+              "",
+              "async function react(",
+              "  goal: string,",
+              "  decide: (history: string[]) => Promise<Action>,",
+              "  runTool: (name: string, args: unknown) => Promise<string>,",
+              "  maxSteps = 8,",
+              ") {",
+              "  const history = [`目标：${goal}`];",
+              "  for (let i = 0; i < maxSteps; i++) {",
+              "    const action = await decide(history);",
+              "    if (action.type === 'finish') return action.answer;",
+              "    const observation = await runTool(action.name, action.args).catch(e => `error: ${e}`);",
+              "    history.push(`动作：${action.name}`, `观察：${observation}`);",
+              "  }",
+              "  return '达到步数上限';",
+              "}"
+            ]
+          },
+          {
+            "title": "Plan-and-Execute",
+            "kind": "先规划后执行",
+            "principle": "规划器生成步骤列表；执行器逐步完成并记录结果；某步失败时把已完成的结果交给规划器重新规划剩余步骤。",
+            "when": "步骤多、结构清晰、需要展示进度或让人审阅计划的任务。",
+            "tradeoff": "全局性好、可并行；但计划可能过时，重规划次数也要设上限。",
+            "code": [
+              "type Step = { id: number; instruction: string };",
+              "",
+              "async function planAndExecute(",
+              "  goal: string,",
+              "  plan: (goal: string, done: string[]) => Promise<Step[]>,",
+              "  execute: (step: Step) => Promise<{ ok: boolean; result: string }>,",
+              "  maxReplans = 2,",
+              ") {",
+              "  const done: string[] = [];",
+              "  let steps = await plan(goal, done);",
+              "  for (let replans = 0; steps.length > 0; ) {",
+              "    const step = steps.shift()!;",
+              "    const r = await execute(step);",
+              "    if (r.ok) { done.push(`${step.instruction} → ${r.result}`); continue; }",
+              "    // 步骤失败：带着已完成的结果重新规划，而不是盲目继续。",
+              "    if (++replans > maxReplans) return { done, error: `步骤失败：${step.instruction}` };",
+              "    steps = await plan(goal, done);",
+              "  }",
+              "  return { done };",
+              "}"
+            ],
+            "codeNote": "示例中 execute 内部可以再运行一个 ReAct 循环，这就是常见的混合模式。"
+          },
+          {
+            "title": "混合模式",
+            "kind": "实践常见",
+            "principle": "外层先给出粗略计划；每一步内部用 ReAct 处理细节；整体偏离时回到规划器。",
+            "when": "长任务中既要全局结构，又要局部灵活性。",
+            "tradeoff": "兼顾两者优势；但系统更复杂，需要定义计划与执行之间传递什么信息。"
+          }
+        ],
+        "note": "取舍参考：不确定性高 → ReAct；结构清晰 → Plan-and-Execute；两者都要 → 混合。"
+      }
+    },
+    {
+      "id": "intent-routing",
+      "category": "核心机制",
+      "difficulty": 3,
+      "source": "PDF整理",
+      "question": "Agent 的意图路由怎么设计？如何处理低置信度或多个意图同时命中？",
+      "keywords": [
+        "意图识别",
+        "路由",
+        "handoff",
+        "semantic router",
+        "置信度"
+      ],
+      "answer": [
+        "先分清两种路由。显式的意图路由层：在主循环之前放一个分类器（规则、embedding 或小模型），先判定“这是什么意图”，再把请求交给对应的处理者。隐式路由：不设分类层，把可选的工具、子 Agent、技能连同描述交给主模型，由模型在循环里自己选。后者本质上也是路由，只是“路由器”就是主模型本身，而且每一轮都可以重选。",
+        "opencode、Claude Code 和 DeepSeek Harness（dsh）都属于后者。以它们公开文档的做法为例：opencode 有 build、plan 两个主 agent，以及 general、explore 等子 agent，主 agent 通过 subagent 工具选择要启动哪个子 agent，文档明确说 description 会展示给负责选择的模型；Claude Code 同样“用每个子 agent 的 description 来决定何时委派”；dsh 的单步流程是“取输入 → 组装提示词和工具 schema → 请求模型 → 执行工具 → 下一步”，其中没有分类环节，工具是否被调用完全由模型在步骤里决定。用户侧的显式选择则交给界面：切换主 agent、斜杠命令、@ 指定 agent，dsh 的人工命令（ctx.commands）甚至“不经过模型回合直接分发”，这是用户在做路由，而不是系统猜测。",
+        "值得注意的是 dsh：它没有内置意图路由，但在每个步骤前留了 agent/pre-step 扩展点，监听器可以接受、改写或拒绝将要进入模型的消息，所以团队想加路由时可以作为插件接入，而不用改核心。这说明设计取向是“默认不路由，需要时能加”。它们不设前置意图分类，主要有这些原因（以下是对设计方向的分析，不是官方声明）：①编码任务的意图是开放的、可组合的——“修 bug 顺便重构并跑测试”无法归入有限的标签；②前置分类一旦判错，后面的整个流程都在错误的轨道上，而循环内的选择每一步都能用观察结果纠正；③强模型的工具选择已经足够好，额外的分类器只增加延迟和一处需要维护、评测的组件；④所有步骤共享同一个上下文，前置路由把请求分流后，后面的 agent 看不到完整背景。真正需要约束的东西则靠确定性机制：权限规则、工具白名单、步数上限，而不是靠路由。",
+        "但这种隐式路由有成本：每个可选项的 description 都要占用主模型的上下文，Claude Code 在子 agent 描述合计超过 15000 token 时会在启动时警告，这就是“让模型自己选”在选项变多时的代价。所以结论不是“路由没用”，而是看场景：选项少、任务开放、有强模型（编码助手）时，隐式路由更简洁；选项多、领域固定、需要合规路径、成本敏感或要用小模型把关（客服、多租户知识库、企业助手）时，显式意图路由仍然必要。很多系统是两者结合：显式路由做粗分，进入某个领域后由模型在小集合里隐式选择。",
+        "显式路由的设计要点：分层（规则 → 语义相似度 → 模型分类 → 澄清兜底）；低于阈值或最高分与次高分太接近时优先澄清，也可转到标注了不确定性的兜底 Agent；多意图命中时，仅当彼此独立且风险可控才并行，并定义合并规则和总预算；路由像分类器一样用标注集评估准确率、误路由率和澄清率，并持续回灌线上误判。"
+      ],
+      "keyPoints": [
+        "“没有意图路由”不准确：opencode / Claude Code / dsh 把路由放在了别处——模型依据 description 选子 agent 和工具，用户用界面或命令显式选择，系统用权限做约束；dsh 还留了 pre-step 扩展点，需要时可插入路由。",
+        "不设前置分类的原因：编码意图开放可组合；前置判错不可恢复而循环内可纠错；强模型选择够用；少一处延迟和维护点。",
+        "隐式路由的代价是选项描述占用上下文；选项多、领域固定、需合规或控成本时仍需显式路由。",
+        "显式路由要分层、设阈值和差距判断、低置信度先澄清；多意图仅在独立且安全时并行。"
+      ],
+      "interviewTip": "先指出两种路由（显式分类层 vs 模型隐式选择），再用 opencode / Claude Code / dsh 的做法说明为什么编码助手可以不设分类层，最后给出什么场景必须显式路由，以及低置信度和多意图怎么处理。",
+      "reference": {
+        "eyebrow": "AGENT · INTENT ROUTING",
+        "title": "意图路由：显式分类 vs 模型隐式选择",
+        "buttonLabel": "查看路由方案与 opencode / Claude Code / dsh 对照",
+        "hint": "原理 · 适用场景 · 取舍",
+        "intro": "先看三个编码 Agent 框架 为什么没有独立的前置分类层、它们把路由放在了哪里，再看需要显式路由时的常见方案与置信度处理。",
+        "methods": [
+          {
+            "title": "为什么 opencode / Claude Code / dsh 没有前置意图分类",
+            "kind": "设计方向分析",
+            "principle": "它们把“选谁来做”交给主模型：主 agent 看到子 agent 和工具的 description，在循环中按需选择；用户可显式切换 agent、用斜杠命令或 @ 指定；系统用权限和步数上限约束行为。dsh 的区别是连循环本身也是可替换的插件，但默认的步骤流程同样没有分类环节。下面几点是对该方向的分析，不是官方声明。",
+            "when": "任务开放、可组合（如“修 bug 并重构再跑测试”）、选项数量有限、主模型较强的编码类助手。",
+            "tradeoff": "好处：每一步都能用观察结果纠正选择；没有额外分类器的延迟与维护成本；所有步骤共享完整上下文。代价：选项的 description 占用上下文，选项多了选择质量和成本都会下降。"
+          },
+          {
+            "title": "它们的“路由”放在哪里",
+            "kind": "对照表（据官方文档）",
+            "principle": "①模型选子 agent：opencode 的 subagent 工具、Claude Code 的 Agent 工具，都依据 description 选择；②用户选主 agent：opencode 的 build / plan，Claude Code 的 plan mode；③用户显式指定：@ 提及 agent、斜杠命令；④确定性约束：opencode 的 permissions 规则（allow / ask / deny）与 steps 上限，Claude Code 的 tools / disallowedTools 与 maxTurns；⑤dsh：用户通过 agent preset 给会话配不同的能力集，人工命令（ctx.commands）不经模型回合直接分发，子 agent 是可替换的 subagent seam，并有 agent/pre-step 事件可在请求前拦截或改写输入。",
+            "when": "分析一个 Agent 产品“是否有路由”时，不要只找分类器，要看选择发生在哪一层、由谁做。",
+            "tradeoff": "不同产品版本的细节可能变化（dsh 还是 2026 年 8 月发布的 v0.1 开发者预览版）；写文章或面试时以当前官方文档为准。"
+          },
+          {
+            "title": "隐式路由的成本：描述占上下文",
+            "kind": "代价与调优",
+            "principle": "每个可选子 agent 的 description 都会进入主模型的上下文。Claude Code 在非内置子 agent 的描述合计超过 15000 token 时会在启动时给出警告，建议精简 description，并把细节移到只在运行时才加载的 system prompt 里。",
+            "when": "选项变多（数十个子 agent / 技能 / 工具）时，需要控制 description 的长度并让它们互相区分。",
+            "tradeoff": "description 要写“何时用”，而不是“怎么做”；写得含糊会导致选错或不选，写得过长则挤占上下文。",
+            "code": [
+              "type RoutableAgent = { name: string; description: string; tools: string[] };",
+              "",
+              "// 隐式路由的“路由表”就是这份清单：它会被放进主模型的上下文。",
+              "function buildCatalog(agents: RoutableAgent[], maxChars = 6000) {",
+              "  const lines = agents.map(a => `- ${a.name}: ${a.description}`);",
+              "  const text = lines.join(String.fromCharCode(10));",
+              "  // 预算超限就提示精简描述，而不是悄悄截断（截断会让某些选项消失）。",
+              "  if (text.length > maxChars) {",
+              "    throw new Error(`agent 描述共 ${text.length} 字符，超过预算 ${maxChars}，请精简 description`);",
+              "  }",
+              "  return text;",
+              "}",
+              "",
+              "const catalog = buildCatalog([",
+              "  { name: 'explore', description: '只读搜索与阅读代码，不修改文件。需要了解代码库时使用。', tools: ['read', 'grep'] },",
+              "  { name: 'reviewer', description: '审查当前改动并按严重程度列出问题。完成修改后使用。', tools: ['read'] },",
+              "]);"
+            ],
+            "codeNote": "示例用字符数粗估预算；实际应按目标模型的 tokenizer 计算 token。"
+          },
+          {
+            "title": "何时仍需要显式意图路由",
+            "kind": "选型建议",
+            "principle": "选项很多（上百个工具或技能）、领域固定（客服、保险、金融）、必须走合规路径、要用小模型降低成本、或需要对分流结果做审计时。",
+            "when": "多租户企业助手、带固定流程的业务 Agent。",
+            "tradeoff": "常见做法是混合：显式路由做粗分流，进入某个领域后，由模型在小集合内隐式选择工具。路由的准确率仍需要标注集评估。"
+          },
+          {
+            "title": "规则 / 关键词路由",
+            "kind": "高精度前置",
+            "principle": "用正则、关键词或命令前缀（如 /refund）直接匹配意图。",
+            "when": "表述固定、风险较高、必须确定性处理的请求。",
+            "tradeoff": "快、便宜、可解释；覆盖面窄，表达多样时漏判多。"
+          },
+          {
+            "title": "语义路由（Embedding）",
+            "kind": "示例相似度",
+            "principle": "每个意图保存若干示例的向量；把用户输入向量化，找最相似的意图，并设置分数阈值和与次优意图的差距阈值。",
+            "when": "意图较多、表达多样，但不想每次都调用大模型时。",
+            "tradeoff": "延迟低、成本小；示例质量决定效果，阈值需用标注集校准，相近意图易混淆。",
+            "code": [
+              "type Intent = { name: string; examples: number[][] }; // 示例向量",
+              "",
+              "function cosine(a: number[], b: number[]): number {",
+              "  let dot = 0, na = 0, nb = 0;",
+              "  for (let i = 0; i < a.length; i++) { dot += a[i]! * b[i]!; na += a[i]! ** 2; nb += b[i]! ** 2; }",
+              "  return na && nb ? dot / Math.sqrt(na * nb) : 0;",
+              "}",
+              "",
+              "type Route = { kind: 'route'; intent: string } | { kind: 'clarify'; options: string[] };",
+              "",
+              "function routeByEmbedding(query: number[], intents: Intent[], minScore = 0.75, minGap = 0.05): Route {",
+              "  const scored = intents",
+              "    .map(i => ({ name: i.name, score: Math.max(...i.examples.map(e => cosine(query, e))) }))",
+              "    .sort((a, b) => b.score - a.score);",
+              "  const [best, second] = scored;",
+              "  // 分数太低，或与次优意图太接近：不强行猜，转为澄清。",
+              "  if (!best || best.score < minScore || (second && best.score - second.score < minGap)) {",
+              "    return { kind: 'clarify', options: scored.slice(0, 2).map(s => s.name) };",
+              "  }",
+              "  return { kind: 'route', intent: best.name };",
+              "}"
+            ],
+            "codeNote": "0.75 和 0.05 只是示例阈值，必须用自己的标注数据校准，并按误路由代价调整。"
+          },
+          {
+            "title": "LLM 结构化分类",
+            "kind": "灵活兜底",
+            "principle": "让模型在固定枚举内输出意图、置信度和理由；可附上最近对话作为上下文。",
+            "when": "表述复杂、需要结合上下文判断的请求。",
+            "tradeoff": "理解力强；成本和延迟较高，需用枚举/schema 约束输出，并把模型自报的置信度视为参考而非真值。"
+          },
+          {
+            "title": "澄清与兜底",
+            "kind": "低置信度处理",
+            "principle": "分数低或意图接近时，向用户提出具体的选择题；仍不明确时转通用兜底 Agent 或人工。",
+            "when": "任何会发生误路由代价较高的系统。",
+            "tradeoff": "减少误路由；但过多澄清会损害体验，需要监控澄清率并优化示例。"
+          },
+          {
+            "title": "多意图并行 / 顺序",
+            "kind": "多命中处理",
+            "principle": "把一个请求拆成多个子意图：独立且低风险的并行执行，再合并；有依赖或高风险的顺序执行并确认。",
+            "when": "用户一句话包含多个诉求，如“查订单并改地址”。",
+            "tradeoff": "提高效率；但要定义合并规则、总预算，并避免并行触发有冲突的写操作。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-chunking-strategy",
+      "category": "RAG 检索增强生成",
+      "difficulty": 3,
+      "source": "RAG 专项补充",
+      "question": "RAG 应该如何切分文档？chunk size 和 overlap 怎么取舍？",
+      "keywords": [
+        "chunking",
+        "chunk size",
+        "overlap",
+        "结构化切分",
+        "parent-child chunk"
+      ],
+      "answer": [
+        "固定 token 长度切分容易实现、大小可控，适合作为基线，但可能把定义、步骤或表格拆开；按标题、段落、列表和表格等结构切分更能保留语义边界。语义切分可以按内容变化寻找边界，但计算和实现更复杂，也需要用实际语料验证。",
+        "chunk size 指每个文本块的大小。太小会丢失上下文、让答案证据分散；太大则容易混入无关内容、降低检索精度并占用上下文预算。overlap（重叠）指相邻文本块之间重复保留的一小段内容。例如原文是“A B C D E F G H”，第一块取“A B C D E F”，第二块取“E F G H”，那么“E F”就是 overlap。这样即使答案跨越切分边界，检索到其中一块时也可能保留一些相邻语境。",
+        "overlap 太少，边界处的信息仍可能断开；太多则会增加索引量，让检索结果重复并占用上下文预算。parent-child chunk 是另一种组合方式：先用较小的 child 片段精确检索，再补上包含它的较大 parent 段落以恢复上下文。切分大小和 overlap 都没有适用于所有文档的固定值，应通过真实问题集比较检索质量、答案质量和成本。",
+        "以 Confluence Page 为例，可先解析标题树和内容块，形成 parent section 并保留 headingPath；再在 section 内切 child chunks，给子块附上标题路径后建立索引。查询时召回并重排 child，再按 section 去重，只扩展命中块附近的父级内容到上下文预算内，引用仍指向具体子块。这样结构负责语义边界，child 负责精准召回，parent 负责补足上下文。",
+        "sectionId 不是必需：标题路径唯一、页面会整体重建时，可以沿用 pageId、块顺序和 headingPath 关联子块与父段落。但 headingPath 是描述，不保证唯一；重复标题或无标题页面可能让父段落边界含糊。遇到这些情况，给每个 section 的具体出现位置分配 sectionId，并让 child 保存 parentSectionId；同时保留 headingPath 用于检索和展示。"
+      ],
+      "keyPoints": [
+        "先依据文档结构选边界，再用固定长度或语义切分做对照。",
+        "chunk 粒度影响上下文完整性、检索精度、索引规模和上下文成本；overlap 可缓解边界断裂但会增加冗余。",
+        "Confluence 案例：结构化解析 parent section → section 内索引 child → 命中后在预算内扩展父级上下文，并引用回 child。",
+        "sectionId 不是必需；headingPath 可作描述信息，但重复标题或无标题页面需要更明确的 section 身份。"
+      ],
+      "interviewTip": "用一类具体语料（如表格、API 文档或长章节）说明切分策略，并讲清评测依据。",
+      "reference": {
+        "eyebrow": "RAG · CHUNKING GUIDE",
+        "title": "常见文档切分方式",
+        "intro": "切分的目标是让检索片段足够聚焦，同时保留回答所需的上下文。以下方式可以组合使用，没有一种对所有语料都最好。每张卡片可展开 TypeScript 最小示例；tokenizer、文档解析器和 embedding 接口需替换为项目实际使用的组件。",
+        "methods": [
+          {
+            "title": "定长切分",
+            "kind": "基础策略",
+            "principle": "按固定 token 数（或字符数）从前往后切成大小相近的片段；也可以让相邻片段共享一小段 overlap。",
+            "when": "先快速建立可比较的基线，或原始文本缺少可靠结构时。",
+            "tradeoff": "实现简单、块大小可控；但可能把句子、表格或完整论证切开。overlap 能缓冲边界损失，却会增加索引量和重复结果。",
+            "code": [
+              "type Tokenizer = {",
+              "  encode(text: string): number[];",
+              "  decode(tokens: number[]): string;",
+              "};",
+              "",
+              "function fixedTokenChunks(",
+              "  text: string,",
+              "  tokenizer: Tokenizer,",
+              "  size = 400,",
+              "  overlap = 40,",
+              "): string[] {",
+              "  if (size <= 0 || overlap < 0 || overlap >= size) {",
+              "    throw new Error('overlap must be smaller than size');",
+              "  }",
+              "  // 必须使用目标模型对应的 tokenizer；size 和 overlap 都是 token 数。",
+              "  const tokens = tokenizer.encode(text);",
+              "  const chunks: string[] = [];",
+              "  // 步长是 size - overlap，因此相邻块会共享 overlap 个 token。",
+              "  for (let start = 0; start < tokens.length; start += size - overlap) {",
+              "    chunks.push(tokenizer.decode(tokens.slice(start, start + size)));",
+              "  }",
+              "  return chunks;",
+              "}"
+            ],
+            "codeNote": "size 和 overlap 都按 tokenizer 的 token 数计算；请替换为与目标模型匹配的 tokenizer，别把字符数当 token 数。"
+          },
+          {
+            "title": "按句子或段落切分",
+            "kind": "自然边界",
+            "principle": "先识别完整句子或段落，再组合相邻若干句/段作为一个片段；需要时保留前后句作为上下文窗口。",
+            "when": "FAQ、文章和说明性文字等，以完整句段回答问题的语料。",
+            "tradeoff": "较少切断语义单元；但句段长度不均，超长段落仍需继续拆分，句子识别也受语言和解析质量影响。",
+            "code": [
+              "function paragraphWindows(",
+              "  text: string,",
+              "  paragraphsPerChunk = 3,",
+              "  overlapParagraphs = 1,",
+              "): string[] {",
+              "  if (",
+              "    !Number.isInteger(paragraphsPerChunk) || paragraphsPerChunk < 1 ||",
+              "    !Number.isInteger(overlapParagraphs) || overlapParagraphs < 0 ||",
+              "    overlapParagraphs >= paragraphsPerChunk",
+              "  ) {",
+              "    throw new Error('overlap must be smaller than chunk size');",
+              "  }",
+              "  const newline = String.fromCharCode(10);",
+              "  const carriageReturn = String.fromCharCode(13);",
+              "  const normalized = text.replaceAll(carriageReturn + newline, newline).replaceAll(carriageReturn, newline);",
+              "  const blankLine = newline.repeat(2);",
+              "  // 先按空行取段落，再以段落数而不是字符数组成窗口。",
+              "  const paragraphs = normalized.split(blankLine).map(p => p.trim()).filter(Boolean);",
+              "  const step = paragraphsPerChunk - overlapParagraphs;",
+              "  const chunks: string[] = [];",
+              "  // 每次移动 step 个段落，留下的段落就是相邻块的 overlap。",
+              "  for (let start = 0; start < paragraphs.length; start += step) {",
+              "    chunks.push(paragraphs.slice(start, start + paragraphsPerChunk).join(blankLine));",
+              "  }",
+              "  return chunks;",
+              "}"
+            ],
+            "codeNote": "这里用空行识别段落，overlapParagraphs 的单位是段落；超长单段还需要递归切分作为兜底。"
+          },
+          {
+            "title": "递归分隔符切分",
+            "kind": "通用策略",
+            "principle": "按由大到小的边界逐级尝试拆分，例如章节/空行 → 换行 → 句子标点 → 空格 → token 或字符；只有片段仍超过大小上限时才继续使用更小的边界。",
+            "when": "普通文本或 Markdown，想兼顾自然边界与最大块大小时，可作为通用基线。",
+            "tradeoff": "通常比直接定长更能保留完整段落，同时仍可控制块大小；但它只按分隔符工作，并不真正理解语义，表格和代码等内容可能需要单独处理。",
+            "code": [
+              "const newline = String.fromCharCode(10);",
+              "const separators = [newline.repeat(2), newline, '。', '！', '？', '. ', ' '];",
+              "",
+              "function recursiveSplit(",
+              "  text: string,",
+              "  maxChars: number,",
+              "  remaining = separators,",
+              "): string[] {",
+              "  if (maxChars < 1) throw new Error('maxChars must be positive');",
+              "  if (text.length <= maxChars) return [text];",
+              "  // 分隔符用尽仍超长时，最后按 Unicode 字符兜底，避免拆坏代理对。",
+              "  if (remaining.length === 0) {",
+              "    const chars = Array.from(text);",
+              "    const chunks: string[] = [];",
+              "    for (let i = 0; i < chars.length; i += maxChars) {",
+              "      chunks.push(chars.slice(i, i + maxChars).join(''));",
+              "    }",
+              "    return chunks;",
+              "  }",
+              "  const separator = remaining[0]!;",
+              "  const parts = text.split(separator);",
+              "  // 拼回分隔符，避免切分后把原文边界字符丢掉。",
+              "  const pieces = parts",
+              "    .map((part, i) => i < parts.length - 1 ? part + separator : part)",
+              "    .filter(Boolean);",
+              "  const chunks: string[] = [];",
+              "  let current = '';",
+              "  for (const piece of pieces) {",
+              "    if (piece.length > maxChars) {",
+              "      if (current) chunks.push(current);",
+              "      current = '';",
+              "      chunks.push(...recursiveSplit(piece, maxChars, remaining.slice(1)));",
+              "    } else if (current.length + piece.length <= maxChars) {",
+              "      current += piece;",
+              "    } else {",
+              "      if (current) chunks.push(current);",
+              "      current = piece;",
+              "    }",
+              "  }",
+              "  if (current) chunks.push(current);",
+              "  return chunks;",
+              "}"
+            ],
+            "codeNote": "这是按字符上限的最小示例，逐级退到更细分隔符；生产环境应按 tokenizer 预算，并为表格、代码等结构设置专门规则。"
+          },
+          {
+            "title": "按文档结构切分",
+            "kind": "结构解析",
+            "principle": "解析标题层级、段落、列表、表格、代码块或 PDF 页面等结构，在有意义的结构边界处分块，并保留章节路径等元数据。",
+            "when": "产品手册、API 文档、政策文件等具有标题或版面结构的资料。",
+            "tradeoff": "能保留章节语境，便于过滤和引用；但依赖解析器质量。扫描件/OCR、跨页表格、格式错误的 HTML 等都可能造成结构丢失。",
+            "code": [
+              "type ParsedBlock =",
+              "  | { type: 'heading'; level: number; text: string }",
+              "  | { type: 'content'; kind: 'paragraph' | 'list' | 'table' | 'code'; text: string };",
+              "",
+              "function sectionsFromBlocks(pageId: string, blocks: ParsedBlock[]) {",
+              "  const headings: string[] = [];",
+              "  const sections: Array<{ sectionId: string; pageId: string; headingPath: string; text: string }> = [];",
+              "  let occurrence = 0;",
+              "  let body: string[] = [];",
+              "  const flush = () => {",
+              "    if (body.length) {",
+              "      // 把当前标题路径下的内容收成一个父级 section。",
+              "      sections.push({",
+              "        sectionId: `${pageId}:section-${occurrence++}`,",
+              "        pageId, headingPath: headings.join(' > '), text: body.join(String.fromCharCode(10).repeat(2)),",
+              "      });",
+              "      body = [];",
+              "    }",
+              "  };",
+              "  for (const block of blocks) {",
+              "    if (block.type === 'heading' && block.level <= 3) {",
+              "      // H1-H3 更新层级并开始新 section；更深标题保留为正文内容。",
+              "      flush();",
+              "      headings.length = block.level - 1;",
+              "      headings[block.level - 1] = block.text;",
+              "    } else {",
+              "      body.push(block.text);",
+              "    }",
+              "  }",
+              "  flush();",
+              "  return sections;",
+              "}"
+            ],
+            "codeNote": "输入应先由 HTML/Confluence/Markdown 解析器转换为 ParsedBlock；表格和代码块作为完整内容块传入，超长块再交给递归切分。示例 sectionId 只保证本次页面解析内唯一；若要跨版本稳定引用，应使用源节点 ID/anchor 或可维护的 section key。"
+          },
+          {
+            "title": "语义切分",
+            "kind": "语义边界",
+            "principle": "将相邻句子或短段表示成向量，比较它们的语义相似度；当内容主题明显变化时，在该处建立切分边界。",
+            "when": "长文的主题变化不总是对应标题或段落边界，且固定/递归切分效果不理想时。",
+            "tradeoff": "边界可以更贴近主题变化；但通常需要额外向量计算和阈值调试，块长可能不均，效果应与简单基线在实际问题集上比较。",
+            "code": [
+              "type EmbedBatch = (texts: string[]) => Promise<number[][]>;",
+              "",
+              "function cosineSimilarity(a: number[], b: number[]): number {",
+              "  let dot = 0, normA = 0, normB = 0;",
+              "  for (let i = 0; i < a.length; i++) {",
+              "    const x = a[i] ?? 0, y = b[i] ?? 0;",
+              "    dot += x * y; normA += x * x; normB += y * y;",
+              "  }",
+              "  const denom = Math.sqrt(normA * normB);",
+              "  return denom ? dot / denom : 0;",
+              "}",
+              "",
+              "async function semanticChunks(",
+              "  sentences: string[],",
+              "  embedBatch: EmbedBatch,",
+              "  threshold = 0.55,",
+              "): Promise<string[]> {",
+              "  const vectors = await embedBatch(sentences);",
+              "  if (vectors.length !== sentences.length) throw new Error('embedding count mismatch');",
+              "  const groups: string[][] = [];",
+              "  let current: string[] = [];",
+              "  for (let i = 0; i < sentences.length; i++) {",
+              "    // 相邻句子相似度低于阈值时，认为主题发生变化并切开。",
+              "    if (i > 0 && cosineSimilarity(vectors[i - 1]!, vectors[i]!) < threshold) {",
+              "      groups.push(current); current = [];",
+              "    }",
+              "    current.push(sentences[i]!);",
+              "  }",
+              "  if (current.length) groups.push(current);",
+              "  return groups.map(group => group.join(' '));",
+              "}"
+            ],
+            "codeNote": "先用语言合适的句子切分器得到 sentences；embedBatch 接入实际 embedding 模型。0.55 只是示例阈值，必须用语料和查询评测校准。"
+          },
+          {
+            "title": "父子 / 层级检索",
+            "kind": "检索组织方式",
+            "principle": "同时保留较大的 parent 段落和较小的 child 片段：先用 child 精确定位，再返回对应 parent 或邻接内容补足上下文。",
+            "when": "问题需要精确命中某个句段，但生成答案又依赖更完整的章节背景时。",
+            "tradeoff": "它更像分层检索与上下文扩展方式，不是单独的边界切分算法；需要维护 child-parent 映射，并控制返回上下文的大小和重复。",
+            "code": [
+              "type ChildChunk = {",
+              "  id: string; parentSectionId: string; order: number; text: string;",
+              "};",
+              "",
+              "function contextAroundHit(",
+              "  hit: ChildChunk,",
+              "  children: ChildChunk[],",
+              "  radius = 1,",
+              "  maxChars = 2400,",
+              "): string {",
+              "  if (maxChars <= 0) return '';",
+              "  const siblings = children",
+              "    .filter(child => child.parentSectionId === hit.parentSectionId)",
+              "    .sort((a, b) => a.order - b.order);",
+              "  // 只取命中块附近的兄弟 child，并先放入命中块，避免预算优先被邻块占用。",
+              "  const nearby = siblings.filter(child => Math.abs(child.order - hit.order) <= radius);",
+              "  const hitFirst = [hit, ...nearby.filter(child => child.id !== hit.id)];",
+              "  let remaining = maxChars;",
+              "  const selected: Array<{ order: number; text: string }> = [];",
+              "  for (const child of hitFirst) {",
+              "    if (remaining <= 0) break;",
+              "    const text = child.text.slice(0, remaining);",
+              "    selected.push({ order: child.order, text });",
+              "    remaining -= text.length + 2;",
+              "  }",
+              "  const blankLine = String.fromCharCode(10).repeat(2);",
+              "  return selected.sort((a, b) => a.order - b.order).map(x => x.text).join(blankLine);",
+              "}"
+            ],
+            "codeNote": "先由检索器得到 hit，再调用此函数取同一 parent 的命中块和邻块。示例用字符预算；生产环境应按模型 token 预算，并确保 hit 总是保留。"
+          }
+        ],
+        "note": "Confluence 案例：先解析标题结构并保留 headingPath，在每个 section 内切 child；检索 child 后再按父 section 扩展附近内容，不一定要另建 parent 向量索引。当前检查到的实现用 H1–H3 生成 headingPath，并在启用 section 扩展时组合相邻同路径块；这是轻量可行方案，不等于双层索引。若重复标题或缺少标题会造成分组歧义，可为 section 的具体出现位置增加 sectionId，child 保存 parentSectionId。sectionId 是稳健性选项，不是所有知识库的前置条件；应通过重复标题、无标题、长段落和表格问题集，比较召回、回答/引用质量、上下文成本与延迟。"
+      }
+    },
+    {
+      "id": "rag-retrieval-optimization",
+      "category": "RAG 检索增强生成",
+      "difficulty": 3,
+      "source": "RAG 专项补充",
+      "question": "RAG 检索结果不相关或漏掉关键资料时，如何诊断和优化？",
+      "keywords": [
+        "向量检索",
+        "embedding model",
+        "BM25",
+        "analyzer",
+        "混合检索",
+        "RRF",
+        "TopK",
+        "similarity threshold",
+        "tokenizer",
+        "chunk size",
+        "overlap",
+        "metadata filter",
+        "query rewrite",
+        "multi-query",
+        "reranker",
+        "MMR",
+        "Recall@K",
+        "Precision@K",
+        "MRR",
+        "nDCG",
+        "token budget"
+      ],
+      "answer": [
+        "先记录一条失败查询的完整链路：原始查询、过滤条件、初始候选、排序结果，以及最终放进模型上下文的片段。这样能判断问题出在资料入库、召回、排序、上下文组装，还是答案生成。",
+        "如果相关资料没有进入候选，先查文档解析/OCR、索引是否更新、切分边界、查询表达和元数据过滤；如果候选里有正确资料但最终没选中，再检查候选范围和排序；如果证据已进入上下文但回答仍错，检查上下文是否被截断、证据是否完整以及生成提示。常见调优术语和各自的适用场景见下方详解。",
+        "用包含已知相关片段的标注问题集比较每次改动：观察漏召回、无关结果、排序位置、答案与引用质量，以及延迟和成本。逐次调整一个环节；不要只因几条查询效果不好就盲目增大候选数量或更换 embedding 模型。"
+      ],
+      "keyPoints": [
+        "沿检索链路逐步检查，先确定问题发生在召回、排序、上下文组装还是生成阶段。",
+        "资料缺失优先检查解析、索引、切分、查询和过滤；候选存在但排序差，再调检索与重排。",
+        "用标注问题集验证召回、排序、答案/引用质量、延迟和成本；常用术语可在详解抽屉中查阅。"
+      ],
+      "interviewTip": "选一条失败查询，展示初始候选和最终上下文，判断资料在哪一阶段丢失，再针对该阶段做一项改动并用标注集复测。",
+      "reference": {
+        "eyebrow": "RAG · RETRIEVAL TUNING",
+        "title": "常用 RAG 检索调优术语",
+        "buttonLabel": "查看 RAG 检索调优术语",
+        "hint": "术语释义 · 何时关注 · 注意事项",
+        "detailLabels": {
+          "principle": "术语含义",
+          "when": "何时关注",
+          "tradeoff": "注意事项"
+        },
+        "intro": "这些名称对应检索链路中的不同环节。先找到失败位置，再选择相关术语调优；不要把所有参数同时调大。",
+        "methods": [
+          {
+            "title": "Tokenizer 与 Token Budget",
+            "kind": "模型输入长度",
+            "principle": "Tokenizer（模型分词器）把文本编码成模型处理的 token；token 数和汉字/字符数没有固定换算关系。Embedding 模型与生成模型可能使用不同 tokenizer。",
+            "when": "设置 embedding 输入长度、切块大小，或控制最终提示词能放多少检索内容时。",
+            "tradeoff": "切块要参考 embedding 模型的 tokenizer 和输入上限；生成上下文预算要用生成模型的 tokenizer 计算。BM25 的 analyzer 是另一套词法分词配置。"
+          },
+          {
+            "title": "Chunk Size 与 Overlap",
+            "kind": "入库切分",
+            "principle": "Chunk size 是每个文本块的大小；overlap 是相邻块重复保留的边界内容。较小块更聚焦，较大块能保留更多上下文。",
+            "when": "答案证据被切断、块过长混入无关内容，或相邻块之间缺少必要语境时。",
+            "tradeoff": "overlap 可缓解边界断裂，但会增加索引量和重复结果；应结合文档结构和真实查询评测。"
+          },
+          {
+            "title": "TopK：候选数与最终数量",
+            "kind": "召回范围",
+            "principle": "TopK 表示检索返回排名前 K 个候选。要区分交给 reranker 的候选 TopK 与最后放入上下文的数量。",
+            "when": "已知相关资料能被检索到，但排名较后，或怀疑候选范围太小而漏掉证据时。",
+            "tradeoff": "增大候选 TopK 可给后续排序更多机会，但会增加噪声和重排成本；最终数量还受上下文预算限制。"
+          },
+          {
+            "title": "Similarity Score 与 Threshold",
+            "kind": "相似度排序与过滤",
+            "principle": "Similarity score 给查询与候选打相似度分数；threshold（阈值）可用于过滤分数不足的候选。",
+            "when": "结果中无关片段太多，或低分候选影响后续答案时；也要检查是否因阈值过高而没有结果。",
+            "tradeoff": "阈值过高会漏召回，过低会引入噪声；分数范围和方向取决于模型与距离度量，应在自己的数据上校准。"
+          },
+          {
+            "title": "Embedding 与 Vector Search",
+            "kind": "语义召回",
+            "principle": "Embedding 模型把查询和文档转换成向量，Vector Search（向量检索）按向量距离或相似度找候选，适合表达不同但语义接近的查询。",
+            "when": "用户用词与文档措辞不一致，或需要按语义而非精确关键词寻找资料时。",
+            "tradeoff": "文档与查询向量要使用兼容的 embedding 模型和维度；更换模型通常需要重新生成文档向量，向量检索也不一定擅长编号等精确匹配。"
+          },
+          {
+            "title": "BM25、Hybrid Search 与 RRF",
+            "kind": "词法与混合召回",
+            "principle": "BM25 按词项匹配，擅长专名、编号和精确词语；Hybrid Search（混合检索）结合 BM25 与向量候选。RRF（倒数排名融合）按各路结果的排名合并列表。",
+            "when": "语料包含错误码、产品名、API 名称等精确词项，或单一向量检索漏掉关键词匹配时。",
+            "tradeoff": "BM25 的 analyzer 会影响中文切词、停用词和专名匹配；混合权重或融合策略需实测。RRF 融合排名而不是直接相加不同尺度的原始分数。"
+          },
+          {
+            "title": "Query Rewrite 与 Multi-query",
+            "kind": "查询扩展",
+            "principle": "Query rewrite（查询改写）将用户问题改写成更适合检索的表达；Multi-query（多查询）生成多个相关问法并合并候选。",
+            "when": "用户用简称、口语或别名提问，而资料使用另一套术语时。",
+            "tradeoff": "可能提升召回，但改写可能偏离原意，也会增加调用和检索成本；应保留原始查询并检查改写结果。"
+          },
+          {
+            "title": "Reranker",
+            "kind": "候选重排",
+            "principle": "Reranker（重排器）对初步召回的查询—片段对重新打分，再按相关性排序；cross-encoder 是常见实现类型。",
+            "when": "初始候选中已经有相关资料，但它排位较低或结果顺序不佳时。",
+            "tradeoff": "重排能改善已有候选的顺序，却不能找回初始候选里不存在的资料；通常会增加延迟和计算成本。"
+          },
+          {
+            "title": "MMR",
+            "kind": "结果多样性",
+            "principle": "MMR（最大边际相关性）在与查询的相关性和候选之间的差异性之间取舍，减少返回内容重复。",
+            "when": "TopK 结果被多个相似或重复片段占满，导致不同方面的证据没有进入上下文时。",
+            "tradeoff": "多样性权重太高可能压低最相关片段；它是去冗余手段，不替代相关性检索或重排。"
+          },
+          {
+            "title": "Metadata Filter 与 ACL",
+            "kind": "检索范围约束",
+            "principle": "Metadata filter 按文档类型、产品、时间或版本等字段限制候选；ACL（访问控制）确保用户只能检索有权限的资料。",
+            "when": "问题限定了产品/时间/版本，或需要隔离租户和用户可见范围时。",
+            "tradeoff": "过滤字段、值和组合条件错误会静默排除正确资料；权限过滤不能为了提高召回而随意移除。"
+          },
+          {
+            "title": "Recall@K、Precision@K、MRR 与 nDCG",
+            "kind": "离线评测指标",
+            "principle": "Recall@K 看前 K 个结果覆盖了多少已知相关资料；Precision@K 看其中相关结果的比例；MRR 看首个相关结果的排名；nDCG 衡量整体排序质量。",
+            "when": "比较 TopK、阈值、混合权重、改写或重排策略是否改善检索时。",
+            "tradeoff": "需要有代表性的标注查询与相关片段；同时检查答案和引用质量、延迟与成本，不能只优化单一指标。"
+          }
+        ],
+        "note": "推荐诊断顺序：入库与索引 → 查询和过滤 → 初始候选 → 排序 → 上下文组装 → 生成。提高召回不能突破 ACL 权限边界。"
+      }
+    },
+    {
+      "id": "tool-failure-timeout",
+      "category": "工具与可靠性",
+      "difficulty": 3,
+      "source": "PDF整理",
+      "question": "Agent 调用工具失败或超时了怎么办？哪些情况可以重试？",
+      "keywords": [
+        "工具失败",
+        "超时",
+        "退避",
+        "幂等键",
+        "tool_result"
+      ],
+      "answer": [
+        "第一步是给错误分类，因为重试策略由错误类型决定。可重试：网络抖动、限流（429）、暂时性服务错误（5xx），在预算内按指数退避加随机抖动重试，并设次数和总时长上限。不可重试：参数错误、权限不足、资源不存在等确定性错误，重试没有意义，应把具体原因和可采取的下一步回传给模型，让它修正参数或停止。错误信息要有“失败位置 + 原因 + 建议”，而不是只返回 failed。",
+        "超时尤其危险：超时只说明“没等到响应”，不代表操作没发生。对扣款、写入、发送等有副作用的操作，必须使用服务端幂等键，并在重试前先查询操作状态；不能换一个新请求再来一次。例如“扣款请求超时但服务端其实已成功”，盲目重试会重复扣款。",
+        "对仍在运行的长任务，要么可靠终止并回收子进程，要么转成后台任务（有任务 ID、状态和输出位置），让 Agent 后续轮询。最后，每个已发出的工具调用都要在会话里有明确的结果或“已中断”记录，否则恢复会话时会出现调用与结果不配对的状态。"
+      ],
+      "keyPoints": [
+        "按错误类型决定是否重试；重试要有次数、时长上限和退避。",
+        "超时不等于失败：有副作用的操作先用幂等键、再查状态，不能盲目重发。",
+        "长任务要么可靠终止，要么转后台任务；每个工具调用都要有结果记录。"
+      ],
+      "interviewTip": "用“扣款请求超时但服务端可能已完成”的例子，解释为什么盲目重试危险，以及幂等键 + 状态查询怎么解决。",
+      "reference": {
+        "eyebrow": "AGENT · TOOL FAILURE HANDLING",
+        "title": "工具失败与超时的处理手册",
+        "buttonLabel": "查看错误分类与重试代码",
+        "hint": "原理 · 适用场景 · 取舍",
+        "intro": "工具失败处理可以拆成：分类 → 重试 → 超时后的副作用确认 → 记录结果。下面逐项给出做法和最小代码。",
+        "methods": [
+          {
+            "title": "错误分类表",
+            "kind": "先分类",
+            "principle": "把错误分成 可重试（网络、限流、5xx）、需修正（参数错误）、需升级（权限、不可恢复）三类，并分别决定后续动作。",
+            "when": "所有会失败的工具；这是后续所有策略的前提。",
+            "tradeoff": "分类过粗会导致该重试的没重试、不该重试的反复重试；错误码要从下游服务统一映射。",
+            "code": [
+              "type ToolErrorKind = 'retryable' | 'fix_args' | 'fatal';",
+              "type ToolError = { kind: ToolErrorKind; message: string; hint?: string };",
+              "",
+              "function classify(status: number): ToolErrorKind {",
+              "  if (status === 429 || status >= 500) return 'retryable'; // 限流、服务端暂时性错误",
+              "  if (status === 400 || status === 422) return 'fix_args'; // 参数问题：回传给模型修正",
+              "  return 'fatal'; // 401/403/404 等：重试没有意义",
+              "}"
+            ]
+          },
+          {
+            "title": "指数退避 + 抖动",
+            "kind": "重试",
+            "principle": "失败后等待 base × 2^n 的时间再试，并加入随机抖动，避免大量请求同时重试压垮下游。",
+            "when": "只对可重试错误使用，并受总时长预算约束。",
+            "tradeoff": "提升成功率；但会放大延迟。有副作用的写操作必须先保证幂等。",
+            "code": [
+              "const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));",
+              "",
+              "async function withRetry<T>(",
+              "  fn: () => Promise<T>,",
+              "  isRetryable: (e: unknown) => boolean,",
+              "  maxAttempts = 3,",
+              "  baseMs = 300,",
+              "): Promise<T> {",
+              "  for (let attempt = 1; ; attempt++) {",
+              "    try {",
+              "      return await fn();",
+              "    } catch (e) {",
+              "      if (attempt >= maxAttempts || !isRetryable(e)) throw e;",
+              "      const delay = baseMs * 2 ** (attempt - 1) * (0.5 + Math.random()); // 退避 + 抖动",
+              "      await sleep(delay);",
+              "    }",
+              "  }",
+              "}"
+            ]
+          },
+          {
+            "title": "超时后先查状态（幂等键）",
+            "kind": "副作用安全",
+            "principle": "每次写操作带唯一幂等键；超时后不直接重发，而是用该键查询操作是否已完成，已完成就复用结果。",
+            "when": "扣款、下单、发邮件等不可重复的操作。",
+            "tradeoff": "可安全重试；需要服务端存储幂等键与结果，并设计过期策略。",
+            "code": [
+              "type PaymentApi = {",
+              "  charge(args: { amount: number; idempotencyKey: string }): Promise<{ id: string }>;",
+              "  findByKey(idempotencyKey: string): Promise<{ id: string } | null>;",
+              "};",
+              "",
+              "async function chargeSafely(api: PaymentApi, amount: number, key: string) {",
+              "  try {",
+              "    return await api.charge({ amount, idempotencyKey: key });",
+              "  } catch (e) {",
+              "    // 超时/连接中断：先确认服务端是否已经处理，再决定是否重试。",
+              "    const existing = await api.findByKey(key);",
+              "    if (existing) return existing;",
+              "    return api.charge({ amount, idempotencyKey: key }); // 同一个键，重发也不会重复扣款",
+              "  }",
+              "}"
+            ],
+            "codeNote": "示例为教学简化：生产中仍要区分 findByKey 也失败的情况，并有人工对账兜底。"
+          },
+          {
+            "title": "长任务后台化",
+            "kind": "运行时管理",
+            "principle": "超时的长任务不直接杀死，而是返回任务 ID，让 Agent 稍后查询状态和输出；需要停止时终止整个进程树。",
+            "when": "编译、测试、大文件处理等耗时任务。",
+            "tradeoff": "避免阻塞对话；需要管理任务生命周期并防止泄漏。"
+          },
+          {
+            "title": "调用与结果配对",
+            "kind": "状态一致性",
+            "principle": "每个 tool_call 在会话中必须对应一个 tool_result，包括失败、超时、被取消，必要时写入“已中断”占位。",
+            "when": "任何需要恢复或继续会话的系统。",
+            "tradeoff": "缺失配对会让下一次模型请求报错或误解状态；应在取消和崩溃恢复路径统一补齐。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "reliability-guardrails",
+      "category": "工具与可靠性",
+      "difficulty": 3,
+      "source": "补充题库",
+      "question": "如何避免 Agent 无限循环，并提升线上可靠性？",
+      "keywords": [
+        "死循环",
+        "步骤上限",
+        "预算",
+        "幂等",
+        "可观测性"
+      ],
+      "answer": [
+        "把可靠性分成四件事：预防、检测、恢复、观测。预防：给每次运行设置最大步骤数、总超时、模型调用次数和 token/成本预算，并定义可测试的完成条件。检测：识别重复动作（相同工具 + 相同参数多次出现）和多轮无进展（状态没有变化、产出没有增加）。恢复：触发阈值后停止、返回部分结果和已完成步骤，或转交人工，而不是无限重试；工具侧用超时、有限且带退避的重试，并区分可重试与不可重试错误。",
+        "副作用要安全：写操作用幂等键，发送/删除等高影响操作做授权校验或人工确认。观测：记录每一轮的结构化轨迹（输入、动作、结果、耗时、token、错误）和预算消耗，才能排障、回放和做回归测试。注意“最大步数”只是最后一道保险，真正的可靠性来自完成条件清晰、工具可靠和能检测无进展。"
+      ],
+      "keyPoints": [
+        "预防：步数、时间、调用次数、成本都设上限，完成条件可测试。",
+        "检测：重复动作和无进展；触发后停止、返回部分结果或转人工。",
+        "恢复：区分可重试/不可重试错误，写操作做幂等和授权。",
+        "观测：结构化轨迹、耗时、成本、失败原因，并纳入回归测试。"
+      ],
+      "interviewTip": "按“预防、检测、恢复、观测”组织答案，并强调最大步数只是兜底，不是主要手段。",
+      "reference": {
+        "eyebrow": "AGENT · RUNTIME GUARDRAILS",
+        "title": "防止死循环的运行时护栏",
+        "buttonLabel": "查看护栏组件与代码",
+        "hint": "原理 · 适用场景 · 取舍",
+        "intro": "护栏应该放在运行时（应用代码）里，而不是只写在提示词里。下面是几个最常用的组件。",
+        "methods": [
+          {
+            "title": "预算守卫",
+            "kind": "预防",
+            "principle": "每轮循环前检查步数、已用时间、token 和费用，任一项超限就停止并返回部分结果。",
+            "when": "所有自主运行的 Agent。",
+            "tradeoff": "简单有效；上限要结合任务类型设置，过低会误杀正常长任务。",
+            "code": [
+              "type Budget = { maxSteps: number; maxMs: number; maxTokens: number };",
+              "type Usage = { steps: number; startedAt: number; tokens: number };",
+              "",
+              "function checkBudget(b: Budget, u: Usage, now = Date.now()): string | null {",
+              "  if (u.steps >= b.maxSteps) return 'max_steps';",
+              "  if (now - u.startedAt >= b.maxMs) return 'timeout';",
+              "  if (u.tokens >= b.maxTokens) return 'token_budget';",
+              "  return null; // null 表示可以继续",
+              "}"
+            ]
+          },
+          {
+            "title": "重复动作与无进展检测",
+            "kind": "检测",
+            "principle": "记录最近的动作签名（工具名 + 规范化参数）；同一签名连续出现多次，或最近几轮没有新的信息，就判定为无进展。",
+            "when": "模型容易反复调用同一工具或在两种状态间来回的场景。",
+            "tradeoff": "能及早发现循环；阈值要避免误判合理的轮询（如等待任务完成）。",
+            "code": [
+              "class LoopDetector {",
+              "  private recent: string[] = [];",
+              "  constructor(private window = 6, private maxRepeats = 3) {}",
+              "",
+              "  record(tool: string, args: unknown): boolean {",
+              "    const signature = `${tool}:${JSON.stringify(args)}`;",
+              "    this.recent.push(signature);",
+              "    if (this.recent.length > this.window) this.recent.shift();",
+              "    const repeats = this.recent.filter(s => s === signature).length;",
+              "    return repeats >= this.maxRepeats; // true 表示疑似死循环",
+              "  }",
+              "}"
+            ],
+            "codeNote": "JSON.stringify 对属性顺序敏感，生产中应先对参数做规范化（排序键）再生成签名。"
+          },
+          {
+            "title": "降级与人工接管",
+            "kind": "恢复",
+            "principle": "触发护栏后：返回已完成的部分结果、说明停止原因，并提供“转人工/重试/调整目标”的选项。",
+            "when": "用户体验要求不能“沉默失败”的系统。",
+            "tradeoff": "体验更好；需要保存可恢复的中间状态。"
+          },
+          {
+            "title": "结构化轨迹与回放",
+            "kind": "观测",
+            "principle": "每轮记录输入摘要、动作、结果、耗时、token 与错误，并带上 run ID；支持按 run 回放。",
+            "when": "上线后排障、成本分析和回归测试。",
+            "tradeoff": "可观测性是迭代的基础；日志要脱敏，并控制存储量。"
+          },
+          {
+            "title": "回归评测",
+            "kind": "验证",
+            "principle": "把线上出现过的死循环、误用工具等案例沉淀为测试用例，每次改提示或工具后重跑。",
+            "when": "持续迭代的 Agent 系统。",
+            "tradeoff": "防止同类问题复发；需要维护用例集和可重放的环境。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "agent-cancellation",
+      "category": "交互与安全",
+      "difficulty": 3,
+      "source": "PDF整理",
+      "question": "用户中途取消 Agent 任务时，怎样让整个执行真正停下来并保持状态一致？",
+      "keywords": [
+        "取消",
+        "AbortController",
+        "CancellationToken",
+        "进程组",
+        "中断状态"
+      ],
+      "answer": [
+        "取消要让整个执行链真正停下来，而不是只停掉前端的输出。做法是用一个取消信号（Web 标准的 AbortSignal，或 CancellationToken）从运行控制层向下传递给：模型流式请求、正在运行的工具和子任务，并在关键边界主动检查——工具启动前、重试等待期间、每轮循环的开头。",
+        "工具可能已经启动子进程或产生了部分副作用，所以要按工具能力选择策略：支持协作式取消的工具响应信号后自行清理；运行外部进程的要终止整个进程组/进程树，避免遗留孤儿进程；确实无法中断的长任务可以转为后台继续，并向用户返回任务状态。",
+        "取消之后要保持状态一致：明确记录哪些步骤已完成、哪些被中断，并为已发出但未返回的工具调用补写“已取消”的结果，防止恢复会话时调用与结果不配对。还要说明：取消不等于回滚，已发生的外部操作需要补偿或人工处理。"
+      ],
+      "keyPoints": [
+        "取消信号要跨模型、工具、子任务传播，并在安全边界主动检查。",
+        "不要只断开流；要处理子进程、部分副作用和无法中断的后台任务。",
+        "取消后补齐工具结果、记录中断状态；取消不等于回滚。"
+      ],
+      "interviewTip": "分三层讲：信号如何传递、运行中的工具如何处理、会话如何恢复一致。",
+      "reference": {
+        "eyebrow": "AGENT · CANCELLATION",
+        "title": "取消传播与状态收尾",
+        "buttonLabel": "查看取消传播代码",
+        "hint": "原理 · 适用场景 · 取舍",
+        "intro": "取消是一个贯穿多层的“协议”。下面用 AbortController 演示信号如何传到模型和工具，并在收尾时补齐状态。",
+        "methods": [
+          {
+            "title": "传播取消信号",
+            "kind": "协作式取消",
+            "principle": "创建一个 AbortController，把 signal 传给 fetch、模型请求和每个工具；循环中也检查 signal.aborted。",
+            "when": "几乎所有 Agent 运行时。",
+            "tradeoff": "实现简单、符合标准；需要每个工具都尊重 signal，否则取消会被卡住。",
+            "code": [
+              "async function runWithCancel(",
+              "  signal: AbortSignal,",
+              "  steps: Array<(signal: AbortSignal) => Promise<string>>,",
+              ") {",
+              "  const results: string[] = [];",
+              "  for (const step of steps) {",
+              "    // 在每个安全边界检查：已取消就不再启动新步骤。",
+              "    signal.throwIfAborted();",
+              "    results.push(await step(signal));",
+              "  }",
+              "  return results;",
+              "}",
+              "",
+              "const controller = new AbortController();",
+              "// 用户点击“取消”时：",
+              "// controller.abort(new Error('user_cancelled'));",
+              "// 工具内部：await fetch(url, { signal }) 会随信号一起被中止。"
+            ]
+          },
+          {
+            "title": "终止子进程树",
+            "kind": "外部进程",
+            "principle": "运行 shell 命令时把进程放进独立进程组，取消或超时时向整个进程组发送信号，先 SIGTERM，宽限后再 SIGKILL。",
+            "when": "执行构建、测试、脚本的编码 Agent。",
+            "tradeoff": "避免孤儿进程占资源；跨平台差异大（Windows 需用 Job Object 等机制）。",
+            "code": [
+              "import { spawn } from 'node:child_process';",
+              "",
+              "function runCommand(cmd: string, args: string[], signal: AbortSignal) {",
+              "  // detached 让子进程成为新进程组的组长，便于整体终止（POSIX）。",
+              "  const child = spawn(cmd, args, { detached: true, stdio: 'pipe' });",
+              "  const kill = () => {",
+              "    if (child.pid) process.kill(-child.pid, 'SIGTERM'); // 负数 pid 表示整个进程组",
+              "    setTimeout(() => child.pid && process.kill(-child.pid, 'SIGKILL'), 3000).unref();",
+              "  };",
+              "  signal.addEventListener('abort', kill, { once: true });",
+              "  return new Promise<number | null>(resolve => child.on('close', code => resolve(code)));",
+              "}"
+            ],
+            "codeNote": "此示例面向 POSIX；Windows 上终止进程树的方式不同，且进程可能已退出，需要捕获 kill 抛出的错误。"
+          },
+          {
+            "title": "补齐状态与记录",
+            "kind": "一致性收尾",
+            "principle": "为每个未完成的工具调用写入“cancelled”结果，并记录已完成步骤和待处理事项。",
+            "when": "需要在取消后继续会话或恢复任务的系统。",
+            "tradeoff": "避免调用与结果不配对；对已产生的副作用仍需补偿或人工处理。",
+            "code": [
+              "type PendingCall = { id: string; name: string };",
+              "type ToolResultMsg = { role: 'tool'; toolCallId: string; content: string };",
+              "",
+              "function closePendingCalls(pending: PendingCall[]): ToolResultMsg[] {",
+              "  // 每个已发出的调用都要有对应结果，哪怕是“被取消”。",
+              "  return pending.map(c => ({",
+              "    role: 'tool' as const,",
+              "    toolCallId: c.id,",
+              "    content: JSON.stringify({ status: 'cancelled', tool: c.name }),",
+              "  }));",
+              "}"
+            ]
+          },
+          {
+            "title": "后台任务化",
+            "kind": "无法中断时",
+            "principle": "对无法安全中断的任务（如数据迁移），返回任务 ID 和状态查询方式，让它在后台完成或由用户决定如何处理。",
+            "when": "不可中途停止或停止代价更高的操作。",
+            "tradeoff": "避免数据损坏；需要任务管理界面和结果通知。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "user-steering",
+      "category": "交互与安全",
+      "difficulty": 3,
+      "source": "PDF整理",
+      "question": "Agent 执行过程中，用户补充或修改要求（Steering）时怎么处理？",
+      "keywords": [
+        "Steering",
+        "用户插话",
+        "消息队列",
+        "中断",
+        "消息来源"
+      ],
+      "answer": [
+        "先区分三类用户意图：取消（停止当前任务）、引导/Steering（补充约束或调整方向，尽量保留已有进展）、新任务（与当前任务无关）。取消走取消流程；引导则把新消息放进队列，在状态一致的边界处理，而不是随意插进正在执行的工具调用中间，以免破坏“调用—结果”的配对。",
+        "稳妥的注入时机：当前工具结果写回之后、下一次请求模型之前。注入时标注来源和语义（“用户在执行中补充：……”），让模型知道这是中途修正，并重新评估计划。如果当前步骤耗时很长或已明显方向错误，可以请求中断当前工具，再带着新要求继续。",
+        "还要区分消息来源：后台任务完成通知、外部系统推送等不能伪装成用户指令；它们要带上来源标识，并按不可信输入处理，防止被利用来改变 Agent 行为。"
+      ],
+      "keyPoints": [
+        "区分取消、引导、新任务，尽量保留有效进展。",
+        "在状态一致的边界（工具结果之后、下次调模型之前）注入新消息。",
+        "标注消息来源；外部事件和工具返回按不可信数据处理。"
+      ],
+      "interviewTip": "结合“一个正在跑的长时间工具”说明：什么时候立刻打断，什么时候排队等当前步骤结束。",
+      "reference": {
+        "eyebrow": "AGENT · USER STEERING",
+        "title": "用户中途插话的处理方式",
+        "buttonLabel": "查看 Steering 处理方式与代码",
+        "hint": "原理 · 适用场景 · 取舍",
+        "intro": "中途插话的核心是“何时处理”和“如何告诉模型”。下面是三种常见策略以及消息队列的最小实现。",
+        "methods": [
+          {
+            "title": "排队到安全边界",
+            "kind": "默认策略",
+            "principle": "把用户新消息放入队列；当前工具结果写回后，在下一次调用模型前统一取出注入。",
+            "when": "大多数引导型补充，如“顺便只看 2024 年的数据”。",
+            "tradeoff": "不破坏调用配对、实现稳妥；缺点是当前步骤较长时响应有延迟。",
+            "code": [
+              "type UserMsg = { text: string; at: number };",
+              "",
+              "class SteeringQueue {",
+              "  private queue: UserMsg[] = [];",
+              "  push(text: string) { this.queue.push({ text, at: Date.now() }); }",
+              "",
+              "  // 在“工具结果已写回、模型尚未调用”的边界调用。",
+              "  drain(): { role: 'user'; content: string }[] {",
+              "    const items = this.queue.splice(0);",
+              "    return items.map(m => ({",
+              "      role: 'user' as const,",
+              "      content: `（用户在任务执行中补充）${m.text}`, // 标注语义，便于模型调整计划",
+              "    }));",
+              "  }",
+              "}"
+            ]
+          },
+          {
+            "title": "请求中断当前步骤",
+            "kind": "快速响应",
+            "principle": "对耗时长且方向明显错误的步骤，通过取消信号中断当前工具，补齐结果后再注入新消息。",
+            "when": "用户明确表示“不对，换一种方式”或当前步骤代价很高时。",
+            "tradeoff": "响应快；需要完善的取消与状态收尾，可能丢失部分进展。"
+          },
+          {
+            "title": "区分取消与新任务",
+            "kind": "意图判断",
+            "principle": "取消直接终止；新任务则保存当前任务状态并开启新任务；引导才注入原任务。",
+            "when": "对话式 Agent 且用户可能随时输入。",
+            "tradeoff": "意图判断错误会误终止任务，可在不确定时询问用户。"
+          },
+          {
+            "title": "来源标注与不可信输入",
+            "kind": "安全",
+            "principle": "为每条消息保留来源（用户/后台任务/外部事件/工具），后台通知和外部内容不作为用户指令处理。",
+            "when": "有后台任务或接入外部事件的 Agent。",
+            "tradeoff": "防止外部内容冒充用户；需要在提示中明确各来源的权限。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "human-in-the-loop",
+      "category": "交互与安全",
+      "difficulty": 4,
+      "source": "PDF整理",
+      "question": "Human-in-the-loop（HITL）应该在哪些节点介入？审批后如何安全恢复？",
+      "keywords": [
+        "HITL",
+        "人工审批",
+        "风险分级",
+        "中断恢复",
+        "权限"
+      ],
+      "answer": [
+        "HITL（人在回路）按“影响 × 可逆性”分级设计介入点：只读、低风险操作自动执行；可回滚的写操作可以自动执行并事后通知，或先给出预览；资金、删除、对外发送、改生产环境等不可逆或高影响动作，必须事前审批。不要所有动作都弹窗——审批疲劳会让用户习惯性点“同意”，失去意义。",
+        "审批要有信息量：展示准确的目标、参数、变更差异、影响范围和所需权限，并把批准绑定到“这一次具体动作”（例如对动作内容生成摘要，批准的是该摘要），避免“批准了 A，实际执行了 B”。运行状态需持久化，以便用户可能几小时后才回复；批准或拒绝后从明确节点继续或结束，并记录审批人、时间和决定。",
+        "恢复时要保证副作用只发生一次：使用幂等键，并在恢复前重新检查前提是否仍成立（如库存、价格、权限是否变化）。拒绝也要有处理路径：告诉模型被拒绝及原因，让它换方案或结束。"
+      ],
+      "keyPoints": [
+        "按影响和可逆性分级：自动执行、事后通知、事前审批。",
+        "审批内容必须具体，并绑定到这一次动作与权限范围。",
+        "暂停/恢复状态要持久化，恢复时检查前提并保证副作用幂等，全程审计。"
+      ],
+      "interviewTip": "举只读查询、可回滚写入、支付三个例子，说明审批门槛如何变化，并说明如何避免审批疲劳。",
+      "reference": {
+        "eyebrow": "AGENT · HUMAN IN THE LOOP",
+        "title": "HITL 的分级、绑定与恢复",
+        "buttonLabel": "查看 HITL 设计与代码",
+        "hint": "原理 · 适用场景 · 取舍",
+        "intro": "HITL 的关键不是“弹个确认框”，而是：分级策略、审批绑定、暂停恢复。下面逐项说明。",
+        "methods": [
+          {
+            "title": "风险分级策略",
+            "kind": "介入时机",
+            "principle": "为每个工具标注风险等级和可逆性，运行时据此选择：自动执行 / 执行后通知 / 先审批。",
+            "when": "工具种类多、风险不一的 Agent。",
+            "tradeoff": "兼顾效率与安全；分级标准要定期复盘，防止高风险操作被误分到低级。",
+            "code": [
+              "type Risk = 'read' | 'reversible_write' | 'irreversible';",
+              "type Decision = 'auto' | 'notify_after' | 'require_approval';",
+              "",
+              "const policy: Record<Risk, Decision> = {",
+              "  read: 'auto',",
+              "  reversible_write: 'notify_after',",
+              "  irreversible: 'require_approval',",
+              "};",
+              "",
+              "const toolRisk: Record<string, Risk> = {",
+              "  searchOrders: 'read',",
+              "  updateAddress: 'reversible_write',",
+              "  refundPayment: 'irreversible',",
+              "};",
+              "",
+              "function decide(tool: string): Decision {",
+              "  // 未登记的工具默认走最严格的策略。",
+              "  return policy[toolRisk[tool] ?? 'irreversible'];",
+              "}"
+            ]
+          },
+          {
+            "title": "审批绑定具体动作",
+            "kind": "防篡改",
+            "principle": "对“工具名 + 参数 + 目标”生成摘要，审批记录保存该摘要；执行前重新计算并比对，不一致则拒绝执行。",
+            "when": "任何需要审批的动作。",
+            "tradeoff": "防止“批准 A 执行 B”；若参数中有动态字段，要规范化后再哈希。",
+            "code": [
+              "import { createHash } from 'node:crypto';",
+              "",
+              "type ProposedAction = { tool: string; args: Record<string, unknown>; userId: string };",
+              "",
+              "function actionDigest(a: ProposedAction): string {",
+              "  // 对键排序，保证相同参数得到相同摘要。",
+              "  const canonical = JSON.stringify(a, Object.keys({ ...a, ...a.args }).sort());",
+              "  return createHash('sha256').update(canonical).digest('hex');",
+              "}",
+              "",
+              "function canExecute(a: ProposedAction, approvedDigest: string): boolean {",
+              "  return actionDigest(a) === approvedDigest; // 内容变了就必须重新审批",
+              "}"
+            ],
+            "codeNote": "示例的规范化较简化；生产中应使用稳定的规范化序列化（递归排序键）。"
+          },
+          {
+            "title": "暂停与恢复",
+            "kind": "持久化状态",
+            "principle": "把运行状态（消息、待执行动作、审批摘要）持久化，返回“等待审批”；批准后用同一个 run ID 恢复，拒绝则把拒绝原因回传给模型。",
+            "when": "审批可能延迟数分钟到数小时的场景。",
+            "tradeoff": "需要存储和过期处理；恢复前重新校验前提，避免执行已过期的动作。",
+            "code": [
+              "type RunState = {",
+              "  runId: string;",
+              "  status: 'running' | 'awaiting_approval' | 'done';",
+              "  pending?: { digest: string; action: ProposedAction };",
+              "};",
+              "",
+              "async function resume(",
+              "  state: RunState,",
+              "  approved: boolean,",
+              "  execute: (a: ProposedAction, idempotencyKey: string) => Promise<string>,",
+              ") {",
+              "  if (state.status !== 'awaiting_approval' || !state.pending) throw new Error('nothing to resume');",
+              "  if (!approved) return { toolResult: 'rejected_by_user' }; // 告诉模型被拒绝，让它换方案",
+              "  // 用 runId + digest 作为幂等键，重复恢复也只会执行一次。",
+              "  const key = `${state.runId}:${state.pending.digest}`;",
+              "  return { toolResult: await execute(state.pending.action, key) };",
+              "}"
+            ]
+          },
+          {
+            "title": "防止审批疲劳",
+            "kind": "体验设计",
+            "principle": "只对高风险动作审批；展示差异而不是长文本；对同类低风险动作支持“本次会话内允许”。",
+            "when": "审批频繁的交互式 Agent。",
+            "tradeoff": "提升审批质量；放宽范围必须有明确边界和过期时间。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "flight-booking-hybrid",
+      "category": "架构设计",
+      "difficulty": 4,
+      "source": "PDF整理",
+      "question": "设计一个订机票的智能客服，你会选 Workflow 还是自主 Agent？",
+      "keywords": [
+        "订机票",
+        "状态机",
+        "Workflow",
+        "Agent",
+        "支付确认"
+      ],
+      "answer": [
+        "结论：用混合架构，不必二选一。以“是否涉及资金和库存”为界：前半段是开放式的自然语言理解，用 Agent；后半段是确定性的交易流程，用 Workflow/状态机。",
+        "Agent 部分负责：理解“下周五从上海去北京，早上走”，抽取出发地、目的地、日期、时间偏好等槽位；缺信息时追问，需求冲突时澄清（“您说的下周五是 12 月 12 日吗？”）。抽取结果必须经过 schema 校验、业务规则（日期合法、机场代码存在）和库存查询的验证，不能直接信任模型输出。",
+        "进入查票、验价、锁座、支付、出票后，切换到确定性状态机：明确定义每个状态、允许的转移、超时（锁座 15 分钟）、重试、幂等键和失败补偿（支付成功但出票失败 → 自动退款或转人工）。扣款前必须展示航班、乘机人、价格、退改规则，并要求用户明确确认；支付和出票这类动作由代码触发，而不是让模型自由调用。",
+        "这样的好处：用户体验灵活，同时交易可审计、可恢复、风险可控。"
+      ],
+      "keyPoints": [
+        "Agent 负责理解、追问与槽位抽取；Workflow/状态机负责查价、锁座、支付、出票。",
+        "模型抽取的结构化参数必须经 schema、规则和库存校验。",
+        "交易流程需要状态、超时、幂等和补偿；扣款前展示准确摘要并取得明确确认。"
+      ],
+      "interviewTip": "从体验灵活性、交易安全、可审计性、失败补偿四个角度说明为什么是混合架构，并画出状态机。",
+      "reference": {
+        "eyebrow": "ARCHITECTURE · FLIGHT BOOKING",
+        "title": "订机票客服：混合架构的关键部件",
+        "buttonLabel": "查看状态机与槽位校验代码",
+        "hint": "原理 · 适用场景 · 取舍",
+        "intro": "这个题考的是“把不确定的部分和必须确定的部分分开”。下面用代码展示三块关键部件。",
+        "methods": [
+          {
+            "title": "槽位抽取与校验",
+            "kind": "Agent 侧",
+            "principle": "模型输出结构化槽位；服务端用 schema + 业务规则校验，缺失字段触发追问，冲突触发澄清。",
+            "when": "任何需要把自然语言转成交易参数的场景。",
+            "tradeoff": "模型可能给出格式正确但业务上不合理的值（如过去的日期），所以校验不能省。",
+            "code": [
+              "type BookingSlots = { from?: string; to?: string; date?: string; passengers?: number };",
+              "",
+              "function validateSlots(s: BookingSlots, today: Date): { ok: true } | { ok: false; ask: string } {",
+              "  if (!s.from || !s.to) return { ok: false, ask: '请问从哪里出发、到哪里去？' };",
+              "  if (!s.date) return { ok: false, ask: '请问哪天出发？' };",
+              "  if (new Date(s.date) < today) return { ok: false, ask: '这个日期已经过去了，请重新确认日期。' };",
+              "  if (!s.passengers || s.passengers < 1) return { ok: false, ask: '请问几位乘客？' };",
+              "  return { ok: true };",
+              "}"
+            ]
+          },
+          {
+            "title": "交易状态机",
+            "kind": "Workflow 侧",
+            "principle": "把订单流程定义为有限状态机：只允许合法转移，每个状态有超时和失败去向。",
+            "when": "涉及支付、库存、出票的确定性流程。",
+            "tradeoff": "可预测、可审计、易恢复；新增流程需要修改状态机定义，而非让模型自由发挥。",
+            "code": [
+              "type State = 'collecting' | 'quoted' | 'seat_locked' | 'paid' | 'ticketed' | 'refunding' | 'failed';",
+              "type Event = 'quote_ok' | 'lock_ok' | 'pay_ok' | 'ticket_ok' | 'ticket_fail' | 'timeout' | 'cancel';",
+              "",
+              "const transitions: Record<State, Partial<Record<Event, State>>> = {",
+              "  collecting: { quote_ok: 'quoted', cancel: 'failed' },",
+              "  quoted: { lock_ok: 'seat_locked', cancel: 'failed' },",
+              "  seat_locked: { pay_ok: 'paid', timeout: 'failed', cancel: 'failed' },",
+              "  paid: { ticket_ok: 'ticketed', ticket_fail: 'refunding' }, // 已付款但出票失败：必须补偿",
+              "  refunding: {},",
+              "  ticketed: {},",
+              "  failed: {},",
+              "};",
+              "",
+              "function next(state: State, event: Event): State {",
+              "  const to = transitions[state][event];",
+              "  if (!to) throw new Error(`非法转移：${state} + ${event}`);",
+              "  return to;",
+              "}"
+            ]
+          },
+          {
+            "title": "支付确认与幂等",
+            "kind": "副作用保护",
+            "principle": "扣款前向用户展示摘要并取得明确确认；扣款使用订单号作为幂等键，防止重复扣款。",
+            "when": "资金类操作。",
+            "tradeoff": "增加一步确认，但显著降低纠纷；确认必须绑定具体订单与价格。",
+            "code": [
+              "type Order = { id: string; flightId: string; passengerId: string; priceCents: number; currency: string };",
+              "",
+              "async function confirmAndPay(",
+              "  order: Order,",
+              "  userConfirmed: { orderId: string; priceCents: number } | null,",
+              "  pay: (o: Order, idempotencyKey: string) => Promise<void>,",
+              ") {",
+              "  // 确认必须对应当前订单和当前价格；价格变了就要重新确认。",
+              "  if (!userConfirmed || userConfirmed.orderId !== order.id || userConfirmed.priceCents !== order.priceCents) {",
+              "    throw new Error('需要用户对当前订单和价格重新确认');",
+              "  }",
+              "  await pay(order, `pay:${order.id}`);",
+              "}"
+            ]
+          },
+          {
+            "title": "补偿（Saga）",
+            "kind": "失败恢复",
+            "principle": "为每个有副作用的步骤定义补偿动作：锁座对应释放，扣款对应退款；失败时按相反顺序补偿，无法补偿则转人工。",
+            "when": "多步骤、跨系统的长事务。",
+            "tradeoff": "保证最终一致；补偿本身也可能失败，需要重试和人工兜底。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "agent-hallucination",
+      "category": "交互与安全",
+      "difficulty": 4,
+      "source": "PDF整理",
+      "question": "Agent 出现幻觉怎么治理？如何判断它真的完成了任务？",
+      "keywords": [
+        "幻觉",
+        "事实核对",
+        "工具参数",
+        "独立验证",
+        "证据"
+      ],
+      "answer": [
+        "幻觉在 Agent 里有几种形态：编造不存在的工具或参数、编造文件内容或函数、编造外部事实、以及“声称已完成但其实没做”。治理的原则是：不要只靠更强模型或一句“不要编造”，而要把每个行动和结论接到可核验的真实状态。",
+        "具体做法：①工具层：校验工具名和参数 schema，错误以结构化形式回传，让模型修正（修正次数有限）；②文件编辑：编辑前先读取当前内容，用精确匹配定位，匹配不到就报错而不是猜；③执行后读取工具返回或状态确认，而不是相信模型“应该成功了”；④回答外部事实时检索并引用来源，没有证据时说明不确定。",
+        "判断“真的完成了任务”：优先用确定性验收——测试通过、构建成功、业务不变量成立、状态查询结果符合预期；而不是让执行 Agent 自己宣布成功。高风险任务可由独立的检查流程（另一个 Agent 或人）按需求和 diff 验收。Agent 之间传递结论时附上证据（文件路径、行号、命令输出），让下游能够重新核验，而不是传递未经验证的断言。"
+      ],
+      "keyPoints": [
+        "把工具调用、文件修改、事实回答和最终结论，分别接到可核验的证据。",
+        "用测试、构建、状态查询等确定性手段验证完成；重要任务执行与验收分离。",
+        "跨 Agent 传证据与来源，而不只是传结论。"
+      ],
+      "interviewTip": "用一个具体动作（比如修改代码）说明“模型提出 → 系统校验 → 执行 → 独立验收”的闭环。",
+      "reference": {
+        "eyebrow": "AGENT · HALLUCINATION CONTROL",
+        "title": "把幻觉挡在系统边界上",
+        "buttonLabel": "查看幻觉治理手段与代码",
+        "hint": "原理 · 适用场景 · 取舍",
+        "intro": "幻觉很难靠模型自身根治，应当通过“校验、读取、验收、证据”四道系统机制来拦截。",
+        "methods": [
+          {
+            "title": "幻觉类型速查",
+            "kind": "先分类",
+            "principle": "①编造工具/参数；②编造文件或代码内容；③编造外部事实；④虚报完成（声称做了其实没做）。",
+            "when": "排查线上问题时，先判断属于哪一类。",
+            "tradeoff": "不同类型对应不同拦截点：schema 校验、先读后改、检索引用、独立验收。"
+          },
+          {
+            "title": "编辑前校验（先读后改）",
+            "kind": "防编造内容",
+            "principle": "修改文件时要求提供要替换的原文片段；系统读取当前文件，确认片段唯一存在才执行，否则返回错误。",
+            "when": "代码、配置等文本编辑工具。",
+            "tradeoff": "避免对不存在的内容“凭空修改”；需要处理多处匹配的歧义。",
+            "code": [
+              "function applyEdit(content: string, oldText: string, newText: string): string {",
+              "  const first = content.indexOf(oldText);",
+              "  if (first === -1) throw new Error('找不到要替换的原文：请先重新读取文件');",
+              "  // 不唯一时拒绝，避免改错位置。",
+              "  if (content.indexOf(oldText, first + 1) !== -1) throw new Error('原文出现多次：请提供更多上下文');",
+              "  return content.slice(0, first) + newText + content.slice(first + oldText.length);",
+              "}"
+            ]
+          },
+          {
+            "title": "确定性验收闸门",
+            "kind": "防虚报完成",
+            "principle": "Agent 声称完成后，由系统运行测试/构建/校验；通过才算完成，失败则把结果回传继续修复。",
+            "when": "有可自动验证标准的任务，如代码修改、数据转换。",
+            "tradeoff": "可靠；依赖测试质量，测试覆盖不到的地方仍需人工或独立审查。",
+            "code": [
+              "type Check = { name: string; run: () => Promise<{ ok: boolean; output: string }> };",
+              "",
+              "async function verifyDone(checks: Check[]) {",
+              "  const failures: string[] = [];",
+              "  for (const c of checks) {",
+              "    const r = await c.run();",
+              "    if (!r.ok) failures.push(`${c.name} 失败：${r.output.slice(0, 500)}`);",
+              "  }",
+              "  // 返回失败详情，让 Agent 继续修复，而不是接受“我做完了”。",
+              "  return failures.length ? { done: false, failures } : { done: true };",
+              "}"
+            ]
+          },
+          {
+            "title": "事实性回答：引用与拒答",
+            "kind": "防编造事实",
+            "principle": "回答外部事实时要求带来源；没有检索到证据就说明不确定或拒答。",
+            "when": "知识问答、报告生成。",
+            "tradeoff": "降低编造风险；需要检索质量保证，并校验引用确实支持相应主张。"
+          },
+          {
+            "title": "跨 Agent 传递证据",
+            "kind": "可核验交接",
+            "principle": "子 Agent 返回结论时必须附证据（文件路径、行号、命令输出、链接）；主 Agent 抽查或复核关键证据。",
+            "when": "多 Agent 协作中的结果交接。",
+            "tradeoff": "避免错误结论层层放大；增加少量 token 开销，但换来可追溯性。",
+            "code": [
+              "type Finding = {",
+              "  claim: string;",
+              "  evidence: { kind: 'file' | 'command' | 'url'; ref: string; excerpt: string }[];",
+              "};",
+              "",
+              "function hasEvidence(f: Finding): boolean {",
+              "  // 没有证据的结论不被主 Agent 采纳，要求子 Agent 补充。",
+              "  return f.evidence.length > 0 && f.evidence.every(e => e.ref && e.excerpt);",
+              "}"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "multi-agent",
+      "category": "多 Agent 协作",
+      "difficulty": 4,
+      "source": "补充题库",
+      "question": "什么情况下值得使用 Multi-Agent？它会带来哪些额外成本？",
+      "keywords": [
+        "多智能体",
+        "multi-agent",
+        "并行",
+        "协调",
+        "编排"
+      ],
+      "answer": [
+        "先问：单 Agent 为什么不够？值得考虑多 Agent 的典型情形：①任务能拆成相对独立的子任务，并行能显著缩短总时间（如同时调研多个竞品）；②需要不同工具集或专业上下文，隔离后各自更聚焦、也更省上下文；③需要独立视角做审查（写代码 + 评审）；④权限需要隔离（只读 Agent 与可写 Agent 分开）。反之，任务简单、强依赖共享状态或必须严格顺序执行时，单 Agent 或显式 Workflow 更简单可靠。",
+        "额外成本：协调与消息传递开销、重复工作、共享状态一致性、结果合并与冲突、失败恢复和调试难度，以及更高的 token 成本和延迟。设计时要明确角色职责、输入输出协议（任务简报与结构化结果）、共享状态的所有权、合并规则、终止条件和总预算。一个实用原则：先把单 Agent 做好，用评测证明多 Agent 带来收益后再拆。"
+      ],
+      "keyPoints": [
+        "先证明任务可分解或并行有收益，再引入多个 Agent。",
+        "多 Agent 的成本：协调、状态一致性、重复工作、合并冲突、调试和 token 开销。",
+        "要定义角色、协议、状态所有权、合并规则、终止条件和总预算。"
+      ],
+      "interviewTip": "先说明为什么单 Agent 不够，再讲拆分方式，以及冲突和失败如何处理。",
+      "reference": {
+        "eyebrow": "MULTI-AGENT · TOPOLOGIES",
+        "title": "常见多 Agent 协作拓扑",
+        "buttonLabel": "查看常见协作拓扑",
+        "hint": "原理 · 适用场景 · 取舍",
+        "intro": "多 Agent 不是一个固定模式，而是几种拓扑的组合。选择拓扑的核心是：谁负责拆分任务、谁负责汇总、信息怎么流动。",
+        "methods": [
+          {
+            "title": "主管 / 子 Agent（Orchestrator-Worker）",
+            "kind": "集中调度",
+            "principle": "一个主管 Agent 拆分任务、分派给专职子 Agent，并汇总结果；子 Agent 之间通常不直接通信。",
+            "when": "任务可拆分且需要统一汇总，如调研报告、代码库分析。",
+            "tradeoff": "控制清晰、易观测；主管容易成为瓶颈，需防止其上下文被子任务细节撑满。"
+          },
+          {
+            "title": "流水线（Pipeline）",
+            "kind": "顺序传递",
+            "principle": "多个 Agent 按固定顺序处理，上一个的输出是下一个的输入，如 起草 → 审校 → 格式化。",
+            "when": "阶段清晰、每阶段职责不同的内容生产流程。",
+            "tradeoff": "简单可预测；一处出错会向后传播，且不具备并行优势。"
+          },
+          {
+            "title": "并行扇出 / 汇总（Fan-out / Fan-in）",
+            "kind": "并行",
+            "principle": "把独立子任务并行分给多个 Agent，完成后统一汇总、去重和冲突处理。",
+            "when": "多来源调研、对多个文件/模块的独立分析。",
+            "tradeoff": "缩短总耗时；token 成本成倍增加，且需要定义合并和冲突规则。"
+          },
+          {
+            "title": "评审 / 对抗（Critic）",
+            "kind": "独立视角",
+            "principle": "一个 Agent 产出，另一个独立 Agent 检查、挑错；必要时多轮往返，设上限。",
+            "when": "代码审查、事实核查、高风险决策。",
+            "tradeoff": "提升质量、减少自我确认偏差；两者若共用同样的盲点则收益有限。"
+          },
+          {
+            "title": "交接（Handoff）",
+            "kind": "对话移交",
+            "principle": "当前 Agent 发现请求超出职责，把对话连同必要上下文移交给更合适的 Agent。",
+            "when": "客服分流、多领域助手。",
+            "tradeoff": "用户体验连贯；需限制来回次数，避免“踢皮球”，并明确移交时传递的上下文。"
+          }
+        ],
+        "note": "选型建议：优先单 Agent；确需拆分时从主管/子 Agent 开始，因为它最容易观测和控制。"
+      }
+    },
+    {
+      "id": "multi-agent-context",
+      "category": "多 Agent 协作",
+      "difficulty": 4,
+      "source": "PDF整理",
+      "question": "多 Agent 之间怎么传递上下文？主 Agent 应该给子 Agent 什么、收回什么？",
+      "keywords": [
+        "任务简报",
+        "上下文传递",
+        "完整上下文",
+        "证据"
+      ],
+      "answer": [
+        "默认给子 Agent 传“精炼的任务简报”，而不是完整对话。完整历史往往包含无关工具结果、失败尝试和过期判断，既增加 token 成本，也会污染子 Agent 的上下文，让它被无关信息带偏。任务简报应包含：目标（要达成什么）、背景与原因（为什么做）、约束（不能做什么、范围）、可用工具或信息来源、已尝试/已排除的方向，以及期望的输出格式。",
+        "只有当子任务确实依赖主 Agent 的完整工作状态，或中间过程对结果判断很关键时，才传更多历史（如摘要、关键片段）。回收时同样要克制：让子 Agent 返回结论、必要的证据和产物路径，而不是完整过程；长报告可存为文件或结构化工件，主 Agent 只拿引用。主 Agent 要对子 Agent 的结果做验证——检查证据是否支持结论，关键内容抽查，而不是照单全收。"
+      ],
+      "keyPoints": [
+        "任务简报写清目标、原因、约束、已尝试方向和交付格式。",
+        "按需选择简报、摘要或完整状态，不默认复制全部历史。",
+        "回传结论 + 可核验证据；大结果用路径或工件引用，主 Agent 验证后再采用。"
+      ],
+      "interviewTip": "说明哪些信息必须传、哪些不该传，以及主 Agent 如何验证子 Agent 的结果。",
+      "reference": {
+        "eyebrow": "MULTI-AGENT · CONTEXT HANDOFF",
+        "title": "任务简报与结果回传的结构",
+        "buttonLabel": "查看简报与回传结构代码",
+        "hint": "原理 · 适用场景 · 取舍",
+        "intro": "把“传什么、收什么”固定成结构化协议，比自由文本更稳定、也更易检查。",
+        "methods": [
+          {
+            "title": "任务简报（Task Brief）",
+            "kind": "下发",
+            "principle": "用固定字段描述任务：目标、背景、约束、已知信息、已尝试、输出格式、预算。",
+            "when": "主 Agent 给子 Agent 派活时。",
+            "tradeoff": "让子 Agent 不依赖主上下文也能独立工作；字段越清晰，返回质量越稳定。",
+            "code": [
+              "type TaskBrief = {",
+              "  goal: string; // 要达成什么",
+              "  background: string; // 为什么做，必要的背景",
+              "  constraints: string[]; // 范围与禁止事项",
+              "  knownFacts: string[]; // 已确认的信息，避免重复查找",
+              "  triedAndFailed: string[]; // 已排除的方向",
+              "  allowedTools: string[];",
+              "  outputFormat: string; // 期望的返回结构",
+              "  budget: { maxSteps: number; maxTokens: number };",
+              "};"
+            ]
+          },
+          {
+            "title": "结构化回传",
+            "kind": "上交",
+            "principle": "子 Agent 返回：结论、证据、置信度/未解决问题和产物引用，而不是完整推理过程。",
+            "when": "子 Agent 完成任务后。",
+            "tradeoff": "减少主上下文占用；便于机器检查证据是否齐全。",
+            "code": [
+              "type SubAgentResult = {",
+              "  status: 'done' | 'partial' | 'failed';",
+              "  conclusion: string;",
+              "  evidence: { ref: string; excerpt: string }[]; // 文件路径、行号、命令输出等",
+              "  openQuestions: string[];",
+              "  artifacts: { path: string; description: string }[]; // 大结果放文件，只回传引用",
+              "};",
+              "",
+              "function acceptResult(r: SubAgentResult): boolean {",
+              "  // 简单验收：没有证据的“完成”不被接受。",
+              "  return r.status !== 'failed' && (r.status === 'partial' || r.evidence.length > 0);",
+              "}"
+            ]
+          },
+          {
+            "title": "传递粒度的选择",
+            "kind": "取舍",
+            "principle": "三档：①仅简报（默认）；②简报 + 摘要/关键片段；③完整历史（仅在确需时）。",
+            "when": "根据子任务对主上下文的依赖程度决定。",
+            "tradeoff": "粒度越大成本越高、越易被无关信息干扰；粒度太小则可能丢失关键背景。"
+          },
+          {
+            "title": "验证子 Agent 结果",
+            "kind": "质量控制",
+            "principle": "抽查关键证据，对关键结论做二次核验（重新读取文件、重新运行命令），不直接转述给用户。",
+            "when": "结果会被用于关键决策或写入的场景。",
+            "tradeoff": "增加开销但显著降低错误传播风险。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "coding-agent-long-term-memory",
+      "category": "记忆与项目上下文",
+      "difficulty": 4,
+      "source": "PDF整理",
+      "question": "如何设计 Coding Agent 的长期记忆？怎样提炼、检索和淘汰记忆？",
+      "keywords": [
+        "长期记忆",
+        "记忆提炼",
+        "检索淘汰",
+        "持久化",
+        "脱敏"
+      ],
+      "answer": [
+        "把长期记忆看成一条流水线：采集 → 筛选 → 持久化 → 检索 → 更新/淘汰。采集：任务结束或出现明确事件（用户纠正、测试修复、确认某个约定）时，把原始记录作为候选；筛选：只保留对未来任务有帮助、已验证的信息——项目约定、踩过的坑、有效命令、用户偏好，丢弃一次性的过程细节；写入前去重、结构化，并脱敏（密钥、个人信息），同时记录来源、时间和适用范围（哪个仓库、哪个目录）。",
+        "持久化可以用数据库管理记忆的元数据，再按主题组织成可读文档（便于人审阅和修改）。检索时结合任务相关性、范围匹配、近期使用和使用频率，只取少量最相关的记忆放进上下文。淘汰：记忆会过时——代码重构后旧约定失效——所以要为记忆设置校验与过期机制，使用前对照当前代码核实，冲突时以代码和用户最新指示为准，并支持用户查看、修改、删除。",
+        "注意区分“通用设计”和“某个产品的具体实现”。例如 Codex、Claude Code 等产品的内部记忆机制会随版本变化，面试时应说明哪些是通用设计推理，哪些是已核实的产品事实。"
+      ],
+      "keyPoints": [
+        "流水线：采集 → 筛选 → 持久化 → 检索 → 更新/淘汰。",
+        "写入前评估价值、去重、结构化、脱敏，并保留来源、时间和适用范围。",
+        "记忆会过时：使用前核对当前代码，冲突时以代码和用户最新指示为准。",
+        "区分通用架构推理与某产品特定版本的事实。"
+      ],
+      "interviewTip": "按“采集—筛选—持久化—检索—更新/淘汰”组织回答，并强调记忆必须可校验、可纠错。",
+      "reference": {
+        "eyebrow": "CODING AGENT · LONG-TERM MEMORY",
+        "title": "编码 Agent 长期记忆的设计要点",
+        "buttonLabel": "查看记忆流水线与代码",
+        "hint": "原理 · 适用场景 · 取舍",
+        "intro": "编码场景的记忆有它的特殊性：和具体仓库、路径强相关，且会随代码演化而失效。下面按流水线分步说明。",
+        "methods": [
+          {
+            "title": "该记什么 / 不该记什么",
+            "kind": "筛选标准",
+            "principle": "该记：项目约定、有效的构建测试命令、已验证的坑与解法、用户明确的偏好。不该记：一次性过程、可从代码直接读出的内容、密钥与个人隐私、未经验证的猜测。",
+            "when": "决定写入策略时。",
+            "tradeoff": "记得太多会稀释检索并增加过期风险；记得太少又缺乏复用价值，应以“未来是否会复用”为标准。"
+          },
+          {
+            "title": "写入门槛与脱敏",
+            "kind": "采集 / 持久化",
+            "principle": "写入前依次做：价值判断 → 去重 → 脱敏 → 加上来源、时间和适用范围。",
+            "when": "任何会持久保存记忆的系统。",
+            "tradeoff": "避免污染记忆库；规则过严会漏掉有价值信息，需要通过抽样评估调整。",
+            "code": [
+              "type MemoryCandidate = { text: string; repo: string; path?: string; source: string; verified: boolean };",
+              "",
+              "const secretPattern = /(api[_-]?key|token|password|secret)\\s*[:=]\\s*\\S+/i;",
+              "",
+              "function shouldStore(c: MemoryCandidate, existing: string[]): boolean {",
+              "  if (!c.verified) return false; // 未验证的结论不写入",
+              "  if (secretPattern.test(c.text)) return false; // 含疑似密钥，拒绝（或先脱敏）",
+              "  if (existing.some(e => e === c.text)) return false; // 简单去重，生产中应使用语义去重",
+              "  return c.text.length >= 10 && c.text.length <= 500; // 过短无意义，过长应拆分",
+              "}"
+            ],
+            "codeNote": "示例的正则和去重都很简化；生产环境应使用专门的敏感信息检测和语义相似度去重。"
+          },
+          {
+            "title": "按范围与时效检索",
+            "kind": "检索",
+            "principle": "先按仓库/目录范围过滤，再综合相关性、近期使用和命中次数排序，只返回少量结果。",
+            "when": "每次任务开始或遇到相关主题时。",
+            "tradeoff": "避免把无关仓库的记忆带入当前任务；权重需用真实任务调优。",
+            "code": [
+              "type Mem = { text: string; repo: string; pathPrefix?: string; lastUsedAt: number; uses: number; relevance: number };",
+              "",
+              "function pickMemories(all: Mem[], repo: string, cwd: string, limit = 5): Mem[] {",
+              "  return all",
+              "    .filter(m => m.repo === repo && (!m.pathPrefix || cwd.startsWith(m.pathPrefix))) // 范围匹配",
+              "    .map(m => ({ m, s: 0.7 * m.relevance + 0.2 * Math.min(1, m.uses / 10) + 0.1 * (m.lastUsedAt > Date.now() - 7 * 864e5 ? 1 : 0) }))",
+              "    .sort((a, b) => b.s - a.s)",
+              "    .slice(0, limit)",
+              "    .map(x => x.m);",
+              "}"
+            ]
+          },
+          {
+            "title": "校验、更新与淘汰",
+            "kind": "维护",
+            "principle": "使用记忆前对照当前代码核实；发现冲突就更新或删除；长期未使用且价值低的记忆自动降级或清理。",
+            "when": "代码频繁变化的项目。",
+            "tradeoff": "防止“按旧规则改新代码”；需要记录记忆的来源以便复核。"
+          },
+          {
+            "title": "产品实现 vs 通用设计",
+            "kind": "面试提醒",
+            "principle": "具体产品（如 Codex、Claude Code）的记忆机制可能随版本变化；回答时先讲通用设计，再注明哪些是已核实的产品细节。",
+            "when": "被问到某产品内部实现时。",
+            "tradeoff": "避免把推测说成事实。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "context-rot",
+      "category": "记忆与项目上下文",
+      "difficulty": 4,
+      "source": "PDF整理",
+      "question": "为什么聊得越久 Agent 有时表现越差？上下文压缩会丢什么，如何缓解？",
+      "keywords": [
+        "Context Rot",
+        "上下文腐烂",
+        "压缩",
+        "摘要",
+        "上下文窗口"
+      ],
+      "answer": [
+        "“聊得越久越差”通常有三个原因。①注意力稀释：上下文越长，关键约束被大量历史对话、工具输出和无关内容稀释，模型对早期或中间信息的利用不稳定；②压缩有损：窗口接近上限时系统会摘要或裁剪旧内容，摘要是有损的，细节、原始工具输出和判断依据可能丢失；③状态漂移：长对话里反复修改、推翻，旧结论和新结论混杂，模型可能沿用已失效的假设。所以“历史还在上下文里”不等于“模型仍能稳定利用全部信息”。",
+        "缓解办法：一个线程只做一个任务，任务切换就开新会话；定期整理“可恢复状态”——目标、已完成进度、关键决策及原因、未完成项、关键证据；把稳定的项目规则放进受版本控制的项目指引，而不是靠聊天记忆；清理已无用的大型工具输出；压缩后重新读取关键文件和真实状态（测试结果、数据库），不要把摘要当作唯一证据。摘要适合导航，不能取代源文件。"
+      ],
+      "keyPoints": [
+        "原因：注意力稀释、压缩有损、状态漂移。",
+        "缓解：单任务单线程、整理可恢复状态、规则外置、清理冗余输出。",
+        "压缩后重新读取源文件和真实状态，不把摘要当唯一证据。"
+      ],
+      "interviewTip": "把问题拆成注意力稀释、压缩损失、状态恢复三部分，再给出对应的工程手段。",
+      "reference": {
+        "eyebrow": "CONTEXT · ROT & COMPACTION",
+        "title": "对抗上下文腐烂的工程手段",
+        "buttonLabel": "查看缓解手段与交接摘要模板",
+        "hint": "原理 · 适用场景 · 取舍",
+        "intro": "长上下文问题没有银弹，需要组合多种手段。下面是常用方法和一个“交接摘要”的结构模板。",
+        "methods": [
+          {
+            "title": "一个线程一个任务",
+            "kind": "会话管理",
+            "principle": "任务切换时开新会话，只带过去必要的摘要与证据。",
+            "when": "长时间协作、多个独立任务混在一起时。",
+            "tradeoff": "上下文最干净；需要显式交接信息，避免丢失重要背景。"
+          },
+          {
+            "title": "结构化交接摘要",
+            "kind": "压缩",
+            "principle": "压缩时按固定结构保留：目标、约束、已完成、关键决策及原因、未完成项、关键证据引用；不是简单缩短全文。",
+            "when": "上下文接近上限，或要把任务移交到新会话时。",
+            "tradeoff": "比自由摘要更不易丢关键点；仍是有损的，所以证据要保留引用（文件、行号），可重新读取。",
+            "code": [
+              "type Handoff = {",
+              "  goal: string;",
+              "  constraints: string[];",
+              "  done: { what: string; evidence: string }[]; // evidence: 文件路径、命令、提交号",
+              "  decisions: { decision: string; reason: string }[];",
+              "  todo: string[];",
+              "  openRisks: string[];",
+              "};",
+              "",
+              "function toPrompt(h: Handoff): string {",
+              "  const nl = String.fromCharCode(10);",
+              "  return [",
+              "    `## 目标${nl}${h.goal}`,",
+              "    `## 约束${nl}${h.constraints.map(c => `- ${c}`).join(nl)}`,",
+              "    `## 已完成${nl}${h.done.map(d => `- ${d.what}（依据：${d.evidence}）`).join(nl)}`,",
+              "    `## 关键决策${nl}${h.decisions.map(d => `- ${d.decision}：${d.reason}`).join(nl)}`,",
+              "    `## 待办${nl}${h.todo.map(t => `- ${t}`).join(nl)}`,",
+              "  ].join(nl + nl);",
+              "}"
+            ]
+          },
+          {
+            "title": "清理冗余工具输出",
+            "kind": "上下文瘦身",
+            "principle": "对已经用完的大型输出（日志、搜索结果）替换为一行摘要加引用，需要时再重新获取。",
+            "when": "工具输出占用大量上下文的任务。",
+            "tradeoff": "显著节省空间；要保证引用可重新获取，不丢失可复现性。"
+          },
+          {
+            "title": "规则外置到项目指引",
+            "kind": "稳定内容",
+            "principle": "把项目的稳定规则、命令、约定写进受版本控制的指引文件，每次会话加载，而不是依赖聊天历史。",
+            "when": "需要长期遵守的规则。",
+            "tradeoff": "不会被压缩丢失；需要定期维护以免过时。"
+          },
+          {
+            "title": "压缩后重新核验",
+            "kind": "状态恢复",
+            "principle": "压缩或交接后，重新读取关键文件、重新运行测试、查询实际状态，再继续工作。",
+            "when": "任何经过压缩或换会话的任务。",
+            "tradeoff": "避免基于过期的摘要行动；多花少量时间换取正确性。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "project-agent-instructions",
+      "category": "记忆与项目上下文",
+      "difficulty": 4,
+      "source": "PDF整理",
+      "question": "怎样编写对 Coding Agent 真正有用的项目指引（如 CLAUDE.md）？",
+      "keywords": [
+        "CLAUDE.md",
+        "AGENTS.md",
+        "项目指引",
+        "规则",
+        "按路径加载"
+      ],
+      "answer": [
+        "项目指引文件（如 CLAUDE.md、AGENTS.md）的价值在于“给 Agent 它从代码里推断不出、但会影响正确操作的信息”。优先写：准确的构建、测试、格式化命令；项目特有的约定和容易踩的坑（例如“迁移文件不能手改”）；关键目录的职责；明确的禁止事项和验收标准。不要写：从代码能一眼看出的内容、泛泛的价值观（“注意代码整洁”）、过时的信息。",
+        "写法上：规则要短、一条一件事、可执行、可验收。例如“修改 API 后运行 pnpm test:api，全部通过才能提交”，比“注意测试”有用得多。常驻指引只放全局必需的内容；领域或目录相关的细则按主题或路径拆分，让 Agent 在相关任务时才加载，避免每次都付出上下文成本。最后要维护：定期用真实任务检查 Agent 是否遵守，清理过时规则。",
+        "注意不同工具对 CLAUDE.md、AGENTS.md 等文件的发现和合并规则可能不同（是否向上查找、是否支持嵌套、是否按路径加载），不能假设文件名可以互换，应查阅所用工具的文档并实测。"
+      ],
+      "keyPoints": [
+        "写模型推断不出、但影响正确操作的信息：命令、约定、坑、禁止事项。",
+        "规则短、可执行、可验收；模糊的价值观式描述帮助有限。",
+        "常驻指引精简，细节按主题/路径拆分；定期用真实任务验证并清理。",
+        "核实目标工具对指引文件的实际加载规则。"
+      ],
+      "interviewTip": "给出一条模糊规则和一条可执行规则作对比，并说明如何验证指引确实被遵守。",
+      "reference": {
+        "eyebrow": "CODING AGENT · PROJECT INSTRUCTIONS",
+        "title": "项目指引：好规则与坏规则",
+        "buttonLabel": "查看规则写法对比与示例结构",
+        "hint": "原理 · 适用场景 · 取舍",
+        "intro": "好的指引像一份给新同事的“上手清单”。下面用对比的方式说明怎么写，并给出一个推荐的文件结构。",
+        "methods": [
+          {
+            "title": "坏规则 vs 好规则",
+            "kind": "写法对比",
+            "principle": "坏：“注意代码质量”“保持整洁”“要小心安全”。好：“提交前运行 `pnpm lint && pnpm test`，必须全部通过”“不要手动编辑 `migrations/` 下的文件，用 `pnpm db:migrate:new` 生成”。",
+            "when": "编写或审查指引的每一条规则时。",
+            "tradeoff": "可执行规则能被验证；模糊规则只会增加上下文噪声。"
+          },
+          {
+            "title": "该写进去的内容",
+            "kind": "内容清单",
+            "principle": "①构建/测试/运行命令；②目录结构与职责；③项目特有约定（命名、分层、依赖方向）；④已知坑与禁止事项；⑤验收标准（什么算完成）。",
+            "when": "第一次为项目写指引时。",
+            "tradeoff": "优先写“看代码也不容易发现”的信息，能显著减少 Agent 走弯路。"
+          },
+          {
+            "title": "不该写的内容",
+            "kind": "避坑",
+            "principle": "代码里一目了然的事实、长篇大论的背景介绍、会很快过期的细节（如具体版本号）、未经确认的猜测。",
+            "when": "精简指引时。",
+            "tradeoff": "多余信息会占用上下文并稀释重点规则。"
+          },
+          {
+            "title": "拆分与按需加载",
+            "kind": "结构设计",
+            "principle": "根目录放全局规则；子目录或主题文件放局部规则；工具支持时按路径加载（比如只在编辑前端目录时加载前端规则）。",
+            "when": "大型仓库或 monorepo。",
+            "tradeoff": "节省上下文；需确认所用工具的加载规则，并避免规则相互矛盾。"
+          },
+          {
+            "title": "验证与维护",
+            "kind": "持续改进",
+            "principle": "用若干真实任务检查 Agent 是否遵守；遇到违反就分析是规则不清晰还是缺失，并更新；定期删除过时条目。",
+            "when": "长期维护的项目。",
+            "tradeoff": "指引会随项目演化而腐烂，需要像代码一样 review。"
+          }
+        ],
+        "note": "推荐结构：项目概述（2–3 句）→ 常用命令 → 目录职责 → 约定与禁止事项 → 验收标准。保持在一屏左右。"
+      }
+    },
+    {
+      "id": "agent-evaluation",
+      "category": "架构设计",
+      "difficulty": 4,
+      "source": "补充题库",
+      "question": "怎么评估一个 Agent 是否真的有效？如何验证它确实完成了任务？",
+      "keywords": [
+        "评测",
+        "任务成功率",
+        "轨迹",
+        "延迟",
+        "成本",
+        "回归测试"
+      ],
+      "answer": [
+        "评估 Agent 要从业务目标出发定义“什么叫成功”，再分层度量。①建立评测集：覆盖真实任务、边界条件、失败案例和对抗输入，并留出不参与调优的测试集；②端到端指标：任务完成率（用确定性方式判定）、人工接管率；③过程指标：检索质量、工具选择与参数正确率、步数、重复调用、权限和安全策略是否按预期触发；④效率指标：延迟、token 和工具成本。只看一个笼统的“回答准确率”无法定位问题。",
+        "判断“真的完成”：优先使用确定性证据——测试通过、构建成功、状态查询、业务不变量——而不是让 Agent 或另一个模型“觉得完成了”。需要主观判断时，用独立的评审流程（另一个模型或人）按明确的评分标准打分，并用人工样本校准评审者。同时检查运行轨迹：是否走了不必要的弯路、是否越权、是否虚报。",
+        "上线后要持续评估：把线上失败案例回灌到评测集，每次改提示、工具或模型都跑回归；关键场景保留人工抽查。不同随机性的任务要多次运行取统计结果，而不是只跑一次。"
+      ],
+      "keyPoints": [
+        "评测集覆盖真实任务、边界和失败路径，并保留独立测试集。",
+        "分层度量：端到端完成率、过程指标（工具/检索/安全）、延迟与成本。",
+        "用确定性检查或独立验收判断完成，而不是自我宣告；线上失败回灌评测集。"
+      ],
+      "interviewTip": "先说成功标准，再选指标；强调轨迹检查和回归，而不是一个笼统的准确率。",
+      "reference": {
+        "eyebrow": "AGENT · EVALUATION",
+        "title": "Agent 评测的分层与实践",
+        "buttonLabel": "查看评测分层与评测代码",
+        "hint": "原理 · 适用场景 · 取舍",
+        "intro": "Agent 评测像测试金字塔：底层是确定性检查，上层是端到端任务和主观评审。下面给出各层的做法和一个最小评测框架。",
+        "methods": [
+          {
+            "title": "评测集设计",
+            "kind": "数据",
+            "principle": "每个用例包含：输入、环境/前置状态、成功判据（可自动检查）、允许的步数/预算；按类型覆盖正常、边界、失败、对抗。",
+            "when": "建立或扩充评测集时。",
+            "tradeoff": "用例质量决定评测可信度；需要持续从线上失败中补充。",
+            "code": [
+              "type EvalCase = {",
+              "  id: string;",
+              "  category: 'normal' | 'edge' | 'failure' | 'adversarial';",
+              "  input: string;",
+              "  setup?: () => Promise<void>; // 准备环境，如建立测试数据",
+              "  check: (finalState: unknown, trace: TraceStep[]) => Promise<boolean>; // 确定性判据",
+              "  maxSteps: number;",
+              "};",
+              "",
+              "type TraceStep = { tool: string; args: unknown; ok: boolean; ms: number };"
+            ]
+          },
+          {
+            "title": "运行与统计",
+            "kind": "执行",
+            "principle": "每个用例多次运行，统计成功率、平均步数、延迟与成本；按类别汇总，找出薄弱环节。",
+            "when": "比较不同提示、模型或工具版本时。",
+            "tradeoff": "模型有随机性，单次结果不可靠；运行次数越多成本越高。",
+            "code": [
+              "async function runEval(",
+              "  cases: EvalCase[],",
+              "  runAgent: (input: string) => Promise<{ finalState: unknown; trace: TraceStep[]; costUsd: number }>,",
+              "  repeats = 3,",
+              ") {",
+              "  const report: Record<string, { pass: number; total: number; cost: number }> = {};",
+              "  for (const c of cases) {",
+              "    for (let i = 0; i < repeats; i++) {",
+              "      await c.setup?.();",
+              "      const r = await runAgent(c.input);",
+              "      const ok = r.trace.length <= c.maxSteps && (await c.check(r.finalState, r.trace));",
+              "      const row = (report[c.category] ??= { pass: 0, total: 0, cost: 0 });",
+              "      row.total++; row.cost += r.costUsd; if (ok) row.pass++;",
+              "    }",
+              "  }",
+              "  return report; // 例如 { edge: { pass: 7, total: 9, cost: 0.42 } }",
+              "}"
+            ]
+          },
+          {
+            "title": "轨迹评测",
+            "kind": "过程",
+            "principle": "检查工具选择是否正确、参数是否合理、有无冗余或重复调用、是否越权、是否在失败时正确处理。",
+            "when": "最终答案正确但过程有风险或低效时。",
+            "tradeoff": "能发现“蒙对了”的情况；需要定义什么是合理轨迹，可部分用规则自动化。"
+          },
+          {
+            "title": "LLM 评审与人工校准",
+            "kind": "主观质量",
+            "principle": "用模型按明确评分标准打分，再用人工标注样本校准其一致性，报告分类别的一致率。",
+            "when": "回答质量、语气、完整性等难以规则化的维度。",
+            "tradeoff": "可批量运行；评审模型有偏好和不稳定性，不能只优化评审分数。"
+          },
+          {
+            "title": "回归与线上反馈",
+            "kind": "持续评估",
+            "principle": "每次改动都跑回归集；把线上失败、用户反馈和人工接管案例回灌评测集。",
+            "when": "任何持续迭代的 Agent。",
+            "tradeoff": "防止修一个问题引入新问题；需要维护用例和可重放环境。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-context-grounding",
+      "category": "RAG 检索增强生成",
+      "difficulty": 4,
+      "source": "RAG 专项补充",
+      "question": "检索到片段后，怎样组装上下文并让回答可追溯、有依据？",
+      "keywords": [
+        "上下文组装",
+        "去重",
+        "上下文预算",
+        "引用溯源",
+        "拒答"
+      ],
+      "answer": [
+        "上下文组装的目标是：把“最有用、最可信、放得下”的证据交给模型，并保留回溯能力。步骤：①按相关性和权限筛选候选；②去重并合并相邻片段（同一文档相邻 chunk 合并更连贯）；③必要时用小片段命中、再补上父段落或必要背景；④按模型上下文预算控制片段数量和总 token，预留回答空间；⑤保留来源 ID、标题、版本、页码等元数据，并测试片段顺序是否影响答案（长上下文中间位置的信息常被忽略）。",
+        "让回答有依据：提示模型“优先依据提供的证据回答”，并给每个片段编号，要求回答中用编号引用；证据不足时明确说明不知道或请求补充信息；证据冲突时指出冲突和各自来源，而不是强行合并。引用不能只相信模型自己写出的出处——应由检索片段的可信元数据生成，或在生成后校验“被引用的片段确实包含对应主张”；还要检查回答中的关键主张是否都能回链到某条证据。"
+      ],
+      "keyPoints": [
+        "对候选做权限检查、去重、补上下文，并控制 token 预算；测试片段顺序的影响。",
+        "给片段编号并保留稳定来源，关键主张可回链到原文。",
+        "证据不足时拒答或澄清；来源冲突时如实呈现，并校验模型给出的引用。"
+      ],
+      "interviewTip": "用一个含冲突来源或无答案的问题，说明系统如何引用、拒答并避免编造。",
+      "reference": {
+        "eyebrow": "RAG · CONTEXT & GROUNDING",
+        "title": "上下文组装与引用校验",
+        "buttonLabel": "查看上下文组装与引用代码",
+        "hint": "原理 · 适用场景 · 取舍",
+        "intro": "好的 RAG 回答 = 好的证据选择 + 清晰的提示 + 引用校验。下面把这三件事分别落到代码。",
+        "methods": [
+          {
+            "title": "上下文组装（去重 + 预算）",
+            "kind": "证据选择",
+            "principle": "按分数排序，跳过重复内容，累计 token 不超过预算；每个片段加稳定编号和来源。",
+            "when": "检索结果多于上下文预算时。",
+            "tradeoff": "避免上下文被重复内容占满；预算应基于目标模型的 tokenizer。",
+            "code": [
+              "type Evidence = { id: string; source: string; text: string; score: number; tokens: number };",
+              "",
+              "function assembleContext(hits: Evidence[], budgetTokens: number): Evidence[] {",
+              "  const seen = new Set<string>();",
+              "  const picked: Evidence[] = [];",
+              "  let used = 0;",
+              "  for (const h of [...hits].sort((a, b) => b.score - a.score)) {",
+              "    const key = h.text.trim().toLowerCase();",
+              "    if (seen.has(key)) continue; // 简单去重；生产中可用近似重复检测",
+              "    if (used + h.tokens > budgetTokens) continue; // 放不下就跳过，尝试更短的片段",
+              "    seen.add(key); picked.push(h); used += h.tokens;",
+              "  }",
+              "  return picked;",
+              "}"
+            ]
+          },
+          {
+            "title": "带编号的提示与拒答",
+            "kind": "生成约束",
+            "principle": "把证据编号放进提示，要求回答引用编号；无证据时回答“资料中没有相关信息”。",
+            "when": "所有需要可追溯的问答。",
+            "tradeoff": "能显著降低编造；仍需校验，因为模型可能错引编号。",
+            "code": [
+              "function buildPrompt(question: string, evidence: Evidence[]): string {",
+              "  const nl = String.fromCharCode(10);",
+              "  const sources = evidence.map((e, i) => `[${i + 1}] (${e.source}) ${e.text}`).join(nl + nl);",
+              "  return [",
+              "    '仅依据下列资料回答；每个关键结论后用 [编号] 标注来源。',",
+              "    '资料中没有答案时，回答“资料中没有相关信息”，不要猜测；资料互相矛盾时，列出矛盾及各自来源。',",
+              "    '',",
+              "    '资料：',",
+              "    sources,",
+              "    '',",
+              "    `问题：${question}`,",
+              "  ].join(nl);",
+              "}"
+            ]
+          },
+          {
+            "title": "引用校验",
+            "kind": "生成后检查",
+            "principle": "解析回答中的 [编号]，检查编号存在，并抽取被引用的句子，核对片段是否支持（可用规则或模型判定）。",
+            "when": "对准确性要求高的场景。",
+            "tradeoff": "发现伪造引用；“是否支持”的判定本身有误差，需抽样人工复核。",
+            "code": [
+              "function validateCitations(answer: string, evidenceCount: number): { ok: boolean; badRefs: number[] } {",
+              "  const refs = [...answer.matchAll(/\\[(\\d+)\\]/g)].map(m => Number(m[1]));",
+              "  const badRefs = refs.filter(n => n < 1 || n > evidenceCount); // 引用了不存在的编号",
+              "  return { ok: refs.length > 0 && badRefs.length === 0, badRefs };",
+              "}"
+            ],
+            "codeNote": "这里只检查编号是否存在；更进一步还要检查被引用的片段是否真的支持该句话。"
+          },
+          {
+            "title": "来源冲突与时效",
+            "kind": "冲突处理",
+            "principle": "冲突时展示各来源及其版本/时间，优先采用更新、更权威的来源，并明确告知用户存在冲突。",
+            "when": "多版本文档、政策变更类问题。",
+            "tradeoff": "避免隐藏分歧；需要元数据中有可靠的版本与时间。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-evaluation",
+      "category": "RAG 检索增强生成",
+      "difficulty": 4,
+      "source": "RAG 专项补充",
+      "question": "如何建立 RAG 评测集，并分别判断检索和生成哪一环出了问题？",
+      "keywords": [
+        "RAG 评测",
+        "评测集",
+        "relevant_chunk_ids",
+        "should_answer",
+        "reference_context",
+        "Recall@K",
+        "Precision@K",
+        "MRR",
+        "nDCG",
+        "Contextual Recall",
+        "Contextual Precision",
+        "faithfulness",
+        "claim-level attribution",
+        "oracle context",
+        "检索生成对齐",
+        "引用准确率",
+        "LLM judge"
+      ],
+      "answer": [
+        "先建立带标注的评测集：每条至少记录问题、期望答案、人工确认的证据、相关文档/片段 ID，以及该问题是否应当作答；再按直接事实、跨片段、多跳、时效、不可回答、错误前提、来源冲突和权限边界等类型覆盖，并留出不参与调参的测试集。",
+        "评测时分别保存检索候选、过滤/重排结果、最终拼入上下文的证据和生成答案。检索层检查相关证据是否召回及排序；生成层检查答案正确性、证据忠实度和主张/引用能否回链。仅看端到端答案分数无法区分这两类问题，检索召回高也不代表生成器真的使用了正确证据。",
+        "做归因时，可在同一模型和提示下比较“人工确认的 gold context”与“系统实际检索并组装的 context”：前者答对、后者答错，优先排查检索及过滤、重排、上下文组装；两者都答错，则检查生成、提示或题目标注。若正确片段已进入最终上下文但回答仍无依据，重点检查生成忠实度和主张级引用。具体字段、指标和定位步骤见下方详解。"
+      ],
+      "keyPoints": [
+        "评测样本要保存期望答案、人工确认的支持证据、相关文档/片段 ID 和是否应答，并覆盖不同题型。",
+        "分开检查检索排序、最终上下文和生成答案；再用 gold context 与实际 context 对照定位瓶颈。",
+        "主张级回链能发现“已召回但没被忠实使用”；自动指标需用人工样本校准，并保留独立测试集。"
+      ],
+      "interviewTip": "拿一条失败查询展示 gold evidence、检索/重排/最终上下文和答案，再用 gold-context 对照判断是检索链路还是生成环节。",
+      "reference": {
+        "eyebrow": "RAG · EVALUATION & ATTRIBUTION",
+        "title": "RAG 评测集与环节归因",
+        "buttonLabel": "查看评测与归因方法",
+        "hint": "样本设计 · 分层指标 · 失败定位",
+        "detailLabels": {
+          "principle": "怎么做",
+          "when": "回答什么问题",
+          "tradeoff": "注意与边界"
+        },
+        "intro": "把评测集、检索、生成和端到端对齐分开记录。指标告诉你哪里变差；保留每阶段的证据与对照实验，才能解释为什么变差。",
+        "methods": [
+          {
+            "title": "评测样本结构",
+            "kind": "数据标注",
+            "principle": "每条记录包含 question、expected_answer、reference_context（人工确认的事实依据）、relevant_doc_ids / relevant_chunk_ids（检索相关性标签）、should_answer；可加 category、difficulty、时间/版本和权限范围。多段证据应分别标注，避免只留一个模糊的参考答案。",
+            "when": "要同时评估检索命中和答案生成，或需要复现一次失败结果时。",
+            "tradeoff": "标注相关 chunk 和证据 span 需要人工投入；允许多个等价证据与答案，并记录知识库快照/版本，否则文档更新后标签可能失效。"
+          },
+          {
+            "title": "题型覆盖与数据切分",
+            "kind": "测试集设计",
+            "principle": "覆盖直接事实、跨片段组合、多跳、时效问题、不可回答、错误前提、来源冲突和权限边界；按题型、难度、文档来源等分组查看结果。",
+            "when": "建立回归集或比较切分、检索、重排、提示词等配置时。",
+            "tradeoff": "调参集用于迭代，独立测试集用于最终比较；避免同一问题的改写版本泄漏到两边。生产查询可脱敏后补充长尾案例，但不能替代边界题型。"
+          },
+          {
+            "title": "检索层：召回与排序",
+            "kind": "Retriever evaluation",
+            "principle": "Recall@K 衡量已标注相关片段有多少进入前 K；Precision@K 衡量前 K 中相关结果的比例；MRR 看第一个相关结果的排名；nDCG 可利用分级相关性评估整体排序。",
+            "when": "判断正确证据是否被召回、是否排名太后，或前 K 是否混入太多无关片段时。",
+            "tradeoff": "必须为每题标注 relevant_doc_ids / relevant_chunk_ids，并说明多个有效证据怎么算。还应在过滤、重排和上下文拼装后检查证据是否仍保留；Contextual Recall/Precision 的定义需明确基于哪一阶段、哪种证据单位。"
+          },
+          {
+            "title": "生成层：给定证据能否忠实作答",
+            "kind": "Generator evaluation",
+            "principle": "评估答案正确性、相关性、Faithfulness（主张是否由给定 context 支持）和引用准确率。可将答案拆成原子主张，逐条标记为被证据支持、被证据反驳或证据未覆盖，并校验引用是否指向相应来源。",
+            "when": "检索上下文已固定，想单独衡量模型是否读懂、遵循并准确引用证据时。",
+            "tradeoff": "生成器可能忽略已召回的正确片段，或依据参数记忆补出 context 未支持的事实；答案整体看起来正确不等于忠实。NLI/LLM judge 是代理信号，应抽样人工复核。"
+          },
+          {
+            "title": "Oracle Context 对照：检索还是生成？",
+            "kind": "受控归因实验",
+            "principle": "固定模型、提示和问题，分别输入人工确认的 gold context 与系统实际检索并组装的 context。若 gold context 能答对、实际 context 答错，问题在检索或其后的过滤/重排/上下文组装；若两者都答错，优先检查生成能力、提示、题目可回答性或标注。",
+            "when": "端到端答案失败，单看 Recall@K 或最终答案无法定位责任环节时。",
+            "tradeoff": "gold context 必须短而充分、证据标注可靠；两次实验要控制模型版本、提示和解码参数。该对照用于定位瓶颈，不单独证明某一组件是唯一原因。"
+          },
+          {
+            "title": "检索—生成对齐审计",
+            "kind": "链路追踪与主张回链",
+            "principle": "对同一请求记录相关证据如何从初始召回，经权限/元数据过滤、重排、去重与预算截断，进入最终 context，再对应到答案主张和引用。比较 relevant IDs、最终 context IDs 与被引用/支撑的来源。",
+            "when": "检索指标不错但回答仍幻觉、遗漏证据，或无法判断正确片段在哪个中间步骤丢失时。",
+            "tradeoff": "这是一组需要明确定义和校准的对齐审计信号，不应把单一相关性分数当成因果归因；记录来源 ID 与阶段日志会增加存储和维护成本。"
+          },
+          {
+            "title": "自动指标与人工校准",
+            "kind": "评估可信度",
+            "principle": "自动规则和 LLM judge 可批量检查答案、主张支持与引用，但应先用人工标注样本校准判分标准，并报告分题型结果和错误类别。",
+            "when": "需要对大量回归样本持续运行评估，或追踪版本间变化时。",
+            "tradeoff": "LLM judge 会受提示、模型和评分尺度影响，可能与人工判断不一致；保留一份冻结测试集和人工复核集，避免只优化 judge 分数。"
+          }
+        ],
+        "note": "建议诊断顺序：相关证据是否存在于 gold set → 是否进入初始召回 → 是否通过过滤/重排并保留在最终 context → 答案主张是否被该 context 支持。高 Recall@K 不能单独证明生成忠实。"
+      }
+    },
+    {
+      "id": "prompt-cache-pricing",
+      "category": "模型与成本",
+      "difficulty": 4,
+      "source": "PDF整理",
+      "question": "大模型 API 的缓存命中和未命中为什么可能有明显价差？怎样提高命中率？",
+      "keywords": [
+        "Prompt Cache",
+        "KV Cache",
+        "Prefix Cache",
+        "Prefill",
+        "Decode",
+        "成本"
+      ],
+      "answer": [
+        "先理解模型处理请求的两个阶段：Prefill（预填充）——把输入提示词全部读一遍，计算每个 token 的注意力键值（KV Cache）；Decode（解码）——逐个生成输出 token。Prefill 对长提示词很耗算力。许多服务商支持“前缀缓存”：如果新请求的开头和之前处理过的前缀完全相同，就能复用已算好的 KV 状态，跳过这部分重复的 Prefill 计算。命中缓存时，服务商可能对缓存部分的输入收取更低的价格，所以会有明显价差。具体折扣、最短长度、缓存有效期因服务商和模型而异，以官方文档和实际用量字段为准。",
+        "提高命中率的关键是“前缀要稳定且按 token 连续匹配”：把 system prompt、工具定义、固定的示例和规则放在最前面，并保持内容与顺序完全一致；把会变化的内容——时间戳、会话 ID、用户本轮输入、最新检索结果——放在后面。不要在前缀中间插入动态内容，也不要随意改动工具定义的顺序，因为任何一个 token 的差异都会让后面的缓存失效；语义相似不保证命中。要通过响应里的缓存用量字段监控命中率。",
+        "缓存只节省“重复前缀的预填充”，未命中的后缀和输出生成仍然要计算和计费。"
+      ],
+      "keyPoints": [
+        "命中缓存可复用前缀的 KV 状态，减少重复 Prefill；后缀和输出仍需处理。",
+        "稳定内容前置、动态内容后置；保持 system、工具定义和示例的内容与顺序不变。",
+        "价格和命中规则因服务商而异，要看官方文档并监控实际命中率。"
+      ],
+      "interviewTip": "区分 Prefill 与 Decode，并说明缓存节省了什么、没节省什么；再举一个“动态内容放错位置导致缓存失效”的例子。",
+      "reference": {
+        "eyebrow": "COST · PROMPT CACHING",
+        "title": "前缀缓存：原理与提示词布局",
+        "buttonLabel": "查看缓存原理与布局代码",
+        "hint": "原理 · 适用场景 · 取舍",
+        "intro": "缓存命中看的是“前缀是否逐 token 一致”。下面是几个影响命中率的关键点，以及一个按稳定性排序的提示词布局。",
+        "methods": [
+          {
+            "title": "Prefill 与 Decode",
+            "kind": "原理基础",
+            "principle": "Prefill 并行处理全部输入、建立 KV Cache；Decode 逐 token 生成输出。前缀缓存复用的是已计算好的 Prefill 结果。",
+            "when": "理解为什么缓存能省钱和降低延迟。",
+            "tradeoff": "缓存主要降低输入侧（尤其是长而稳定的前缀）的成本与首 token 延迟，对输出生成的耗时帮助有限。"
+          },
+          {
+            "title": "稳定前缀布局",
+            "kind": "提示词设计",
+            "principle": "按“变化频率从低到高”排列：system 规则 → 工具定义 → 固定示例 → 项目/知识背景 → 对话历史 → 本轮输入。",
+            "when": "每轮请求都带着大量固定内容的 Agent。",
+            "tradeoff": "显著提升命中率；要避免在前面部分放置时间戳、随机 ID 等动态内容。",
+            "code": [
+              "type PromptParts = {",
+              "  system: string; // 几乎不变",
+              "  toolDefinitions: string; // 保持顺序固定",
+              "  fewShot: string; // 固定示例",
+              "  history: string[]; // 追加式增长，不要改写旧消息",
+              "  userInput: string; // 每轮变化",
+              "};",
+              "",
+              "function buildMessages(p: PromptParts) {",
+              "  return [",
+              "    { role: 'system', content: p.system },",
+              "    { role: 'system', content: p.toolDefinitions }, // 工具定义顺序必须稳定",
+              "    { role: 'system', content: p.fewShot },",
+              "    ...p.history.map(h => ({ role: 'user', content: h })),",
+              "    { role: 'user', content: p.userInput }, // 动态内容放最后",
+              "  ];",
+              "}"
+            ],
+            "codeNote": "不同服务商对缓存的触发方式不同：有的自动前缀匹配，有的需要显式标记缓存断点，请以官方文档为准。"
+          },
+          {
+            "title": "容易破坏缓存的做法",
+            "kind": "避坑",
+            "principle": "在前缀里写当前时间或随机 ID；每轮重新排序工具或示例；修改或压缩旧的历史消息；把检索结果插在 system 之前。",
+            "when": "排查命中率低的问题时。",
+            "tradeoff": "一处改动就会使其后所有内容失效；应固定前缀，把变化内容追加到末尾。"
+          },
+          {
+            "title": "监控命中率与成本",
+            "kind": "度量",
+            "principle": "读取响应的用量字段（缓存输入 token / 未缓存输入 token），计算命中率和成本，并对比改动前后。",
+            "when": "优化成本的过程中。",
+            "tradeoff": "没有度量就无法确定改动是否生效；字段名因服务商而异。",
+            "code": [
+              "type Usage = { inputTokens: number; cachedInputTokens: number; outputTokens: number };",
+              "",
+              "function cacheHitRate(u: Usage): number {",
+              "  return u.inputTokens === 0 ? 0 : u.cachedInputTokens / u.inputTokens;",
+              "}",
+              "",
+              "function estimateCost(u: Usage, price: { input: number; cachedInput: number; output: number }) {",
+              "  const uncached = u.inputTokens - u.cachedInputTokens;",
+              "  // price 为每百万 token 的单价，具体数值以服务商当前定价为准。",
+              "  return (uncached * price.input + u.cachedInputTokens * price.cachedInput + u.outputTokens * price.output) / 1e6;",
+              "}"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "agent-sandbox",
+      "category": "交互与安全",
+      "difficulty": 5,
+      "source": "PDF整理",
+      "question": "Agent 的沙箱机制怎么设计？如何做真正的环境隔离？",
+      "keywords": [
+        "sandbox",
+        "沙箱",
+        "文件系统",
+        "网络隔离",
+        "进程隔离",
+        "资源配额"
+      ],
+      "answer": [
+        "先定义要防什么：Agent 可能因为模型错误或提示注入，执行了破坏文件、外传数据、占满资源的命令。对此，命令黑名单（禁止 rm -rf 之类）只能作为前置检查，不能当安全边界：命令可以被拼接、编码、通过脚本或别名绕过，文本判断无法覆盖所有路径。真正的隔离要落在运行环境的实际能力上，由操作系统或隔离运行时强制执行。",
+        "沙箱要限制四类能力：文件（可读/可写的目录）、网络（能访问哪些地址，或完全断网）、进程与权限（不能提权、不能访问其他进程）、资源（CPU、内存、磁盘、进程数、运行时间）。常见机制按平台不同：Linux 可用 bubblewrap 通过 namespace 和受限的挂载视图让宿主路径不可见，Landlock 限制文件访问，seccomp-BPF 过滤系统调用；macOS 用 Seatbelt（SBPL 策略）按规则允许或拒绝资源访问；Windows 可用降权令牌、AppContainer 和 Job Object 组合。更强的隔离是容器、gVisor 或 microVM（如 Firecracker），隔离强度更高但启动和运维成本也更高。",
+        "这些机制语义不同，不能简单等同：bubblewrap 是“让沙箱看不到”，Seatbelt 是“看得到但按策略拒绝”。实际行为取决于系统版本和配置，要用测试验证：尝试读宿主敏感文件、访问外网、fork 炸弹、写工作区外路径，确认都被拦住。另外，Git worktree 只隔离代码工作目录、便于回滚，本身不是安全沙箱；人工审批也是另一层控制，并不能取代运行时隔离。"
+      ],
+      "keyPoints": [
+        "文本黑名单不是安全边界；限制要由操作系统或隔离运行时在能力层面强制执行。",
+        "限制四类能力：文件、网络、进程/权限、资源配额。",
+        "Linux：bubblewrap / Landlock / seccomp；macOS：Seatbelt；Windows：降权令牌 + AppContainer + Job Object；强隔离可用容器或 microVM。",
+        "区分工作区隔离（worktree）、人工审批和运行时安全隔离；用攻击性测试验证边界。"
+      ],
+      "interviewTip": "先定义威胁模型，再逐层说明每种控制的边界和不能解决的问题，最后讲如何测试沙箱真的有效。",
+      "reference": {
+        "eyebrow": "AGENT · SANDBOX",
+        "title": "沙箱机制速查与资源限制示例",
+        "buttonLabel": "查看沙箱机制与代码",
+        "hint": "原理 · 适用场景 · 取舍",
+        "intro": "沙箱不是单一技术，而是多种机制的组合。下面按“威胁 → 机制 → 局限”整理，并给出一个资源与超时限制的示例。",
+        "methods": [
+          {
+            "title": "先定义威胁模型",
+            "kind": "设计起点",
+            "principle": "列出要防的风险：破坏文件、读取密钥、外传数据、占满资源、横向访问内网、提权。",
+            "when": "设计沙箱之前。",
+            "tradeoff": "威胁不同，所需强度不同：本地个人开发可以较宽松，多租户云端执行需要强隔离。"
+          },
+          {
+            "title": "Linux：bubblewrap / Landlock / seccomp",
+            "kind": "进程级隔离",
+            "principle": "bubblewrap 用 namespace 与只读/受限挂载构造受限视图；Landlock 限制进程可访问的路径；seccomp-BPF 过滤危险系统调用。",
+            "when": "Linux 上的本地或服务器端命令执行。",
+            "tradeoff": "轻量、启动快；依赖内核版本与配置，策略写得宽松则形同虚设，也不能抵御内核漏洞。"
+          },
+          {
+            "title": "macOS：Seatbelt（SBPL）",
+            "kind": "策略式限制",
+            "principle": "用 SBPL 策略声明允许/拒绝的文件、网络和进程操作，并对进程强制执行；sandbox-exec 是常见入口，但其可用性取决于系统版本。",
+            "when": "macOS 本地开发场景。",
+            "tradeoff": "按策略拒绝访问，不同于“让资源不可见”；官方对 sandbox-exec 的支持状态可能变化，需核实。"
+          },
+          {
+            "title": "Windows：降权令牌 + AppContainer + Job Object",
+            "kind": "权限与资源",
+            "principle": "restricted token 降低进程权限；AppContainer 提供更强的应用隔离；Job Object 管理进程组并限制资源。",
+            "when": "Windows 上的执行环境。",
+            "tradeoff": "单靠降权令牌不是完整沙箱，通常需要与其他机制组合。"
+          },
+          {
+            "title": "容器 / gVisor / microVM",
+            "kind": "强隔离",
+            "principle": "容器共享内核；gVisor 在用户态拦截系统调用；microVM（如 Firecracker）为每个任务提供独立内核。",
+            "when": "多租户、执行不可信代码的云端场景。",
+            "tradeoff": "隔离越强，启动延迟、资源占用和运维成本越高；仍需配置网络和文件挂载策略。"
+          },
+          {
+            "title": "资源配额与超时",
+            "kind": "资源限制",
+            "principle": "为命令设置超时、输出大小上限和进程数/内存限制；超时终止整个进程组。",
+            "when": "任何执行外部命令的 Agent。",
+            "tradeoff": "防止无限循环和资源耗尽；超时只是兜底，真正的内存/CPU 限制需要 cgroup 或容器等机制。",
+            "code": [
+              "import { spawn } from 'node:child_process';",
+              "",
+              "function runLimited(cmd: string, args: string[], opts: { timeoutMs: number; maxOutputBytes: number; cwd: string }) {",
+              "  return new Promise<{ code: number | null; output: string; truncated: boolean }>(resolve => {",
+              "    const child = spawn(cmd, args, { cwd: opts.cwd, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });",
+              "    let output = '';",
+              "    let truncated = false;",
+              "    const onData = (buf: Buffer) => {",
+              "      if (output.length + buf.length > opts.maxOutputBytes) { truncated = true; return; } // 输出过大时丢弃",
+              "      output += buf.toString();",
+              "    };",
+              "    child.stdout.on('data', onData);",
+              "    child.stderr.on('data', onData);",
+              "    // 超时后终止整个进程组（负 pid，POSIX）。",
+              "    const timer = setTimeout(() => child.pid && process.kill(-child.pid, 'SIGKILL'), opts.timeoutMs);",
+              "    child.on('close', code => { clearTimeout(timer); resolve({ code, output, truncated }); });",
+              "  });",
+              "}"
+            ],
+            "codeNote": "这只是应用层的超时和输出限制，不是沙箱；文件、网络和内存隔离必须由前面提到的系统机制提供。"
+          },
+          {
+            "title": "测试沙箱是否有效",
+            "kind": "验证",
+            "principle": "写攻击性测试：读取宿主敏感文件、写工作区外路径、访问外网和内网、fork 炸弹、读取环境变量中的密钥，确认全部被拦截。",
+            "when": "沙箱上线前和每次修改策略后。",
+            "tradeoff": "没有测试的沙箱无法证明有效；测试要随系统版本回归。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "multi-agent-file-conflicts",
+      "category": "多 Agent 协作",
+      "difficulty": 5,
+      "source": "PDF整理",
+      "question": "多个 Agent 同时修改同一个文件或仓库时，怎样避免覆盖和语义冲突？",
+      "keywords": [
+        "并发编辑",
+        "Git worktree",
+        "文件锁",
+        "队列",
+        "合并冲突",
+        "语义冲突"
+      ],
+      "answer": [
+        "先区分三类冲突：①写入竞争——两个 Agent 同时读改写同一个文件，后写的覆盖先写的；②文本合并冲突——两条分支改了同一区域，Git 合并时需要人工决定；③语义冲突——文本合并成功，但行为不兼容（A 改了函数签名，B 仍按旧签名调用），只有编译、类型检查或测试才能发现。解决办法要对应到每一类。",
+        "最有效的是预防：按目录、模块或文件把任务分区，让不同 Agent 改不同区域。必须并行时，为每个 Agent 使用独立的工作区和分支（如 Git worktree），完成后通过 diff 审查、测试和受控合并集成——这样降低了直接覆盖，但冲突被推迟到合并阶段，并不会自动消失。",
+        "在同一个工作区里，可以按真实文件路径对编辑做串行化（每个路径一把锁或队列）来避免读改写竞争；也可以用乐观并发：写入时校验文件当前内容的哈希是否仍与读取时一致，不一致就拒绝并让 Agent 重新读取。注意锁/队列的作用域：进程内的内存锁不能跨进程、跨机器，Shell 命令等绕过该工具的写入也不受约束，需要其他边界补充。最后，合并后一定要运行类型检查、集成测试来发现语义冲突，因为文本合并成功不代表程序行为正确。"
+      ],
+      "keyPoints": [
+        "区分写入竞争、Git 文本冲突、跨模块语义冲突，对应不同手段。",
+        "优先任务分区；并行时用独立工作区（worktree），合并前 diff 审查并测试。",
+        "路径级串行或乐观并发可避免覆盖，但要明确作用域，覆盖不到的写入路径需其他控制。",
+        "用类型检查和集成测试发现语义冲突。"
+      ],
+      "interviewTip": "比较空间隔离（worktree）与串行队列的适用范围，再说明如何发现并解决语义冲突。",
+      "reference": {
+        "eyebrow": "MULTI-AGENT · CONFLICT CONTROL",
+        "title": "并发修改冲突的控制手段",
+        "buttonLabel": "查看冲突控制手段与代码",
+        "hint": "原理 · 适用场景 · 取舍",
+        "intro": "从“预防 → 并发控制 → 合并 → 验证”四层来处理多 Agent 同时改代码的问题。",
+        "methods": [
+          {
+            "title": "任务分区",
+            "kind": "预防",
+            "principle": "按目录、模块或文件分配任务，保证不同 Agent 的写入范围互不重叠；共享文件（如公共类型、配置）由单独的 Agent 负责。",
+            "when": "任何可以按模块拆分的并行任务。",
+            "tradeoff": "从源头减少冲突；分区不当仍会产生交叉依赖，需要事先约定接口。"
+          },
+          {
+            "title": "独立工作区（Git worktree）",
+            "kind": "空间隔离",
+            "principle": "每个 Agent 在自己的 worktree 和分支中工作，完成后提交合并请求，经 diff 审查和测试再合并。",
+            "when": "需要真并行修改同一仓库时。",
+            "tradeoff": "避免直接覆盖、便于回滚；冲突推迟到合并阶段，仍要处理合并冲突和语义冲突。worktree 不是安全沙箱。"
+          },
+          {
+            "title": "路径级串行（互斥锁）",
+            "kind": "时间隔离",
+            "principle": "对每个真实文件路径使用一把互斥锁，同一时间只有一个编辑执行读-改-写。",
+            "when": "同一进程内多个 Agent 编辑同一工作区。",
+            "tradeoff": "能避免读改写竞争；不跨进程/机器，也无法约束绕过该工具的写入（如 Shell 重定向）。",
+            "code": [
+              "import { realpath } from 'node:fs/promises';",
+              "",
+              "const queues = new Map<string, Promise<unknown>>();",
+              "",
+              "// 对同一个真实路径的操作串行执行，不同路径互不影响。",
+              "async function withFileLock<T>(path: string, task: () => Promise<T>): Promise<T> {",
+              "  const key = await realpath(path).catch(() => path); // 解析软链接，避免同一文件的不同路径绕过锁",
+              "  const prev = queues.get(key) ?? Promise.resolve();",
+              "  const run = prev.then(task, task);",
+              "  queues.set(key, run.catch(() => undefined)); // 队列不因某次失败而中断",
+              "  return run;",
+              "}"
+            ]
+          },
+          {
+            "title": "乐观并发（哈希校验）",
+            "kind": "冲突检测",
+            "principle": "读取文件时记录内容哈希；写入时重新计算当前哈希，不一致说明文件已被改过，拒绝写入并让 Agent 重新读取。",
+            "when": "无法使用锁，或需要跨进程保护时。",
+            "tradeoff": "无需长时间持锁；冲突时需要重新读取和重试，并要设置重试上限。",
+            "code": [
+              "import { createHash } from 'node:crypto';",
+              "import { readFile, writeFile } from 'node:fs/promises';",
+              "",
+              "const hashOf = (s: string) => createHash('sha256').update(s).digest('hex');",
+              "",
+              "async function safeWrite(path: string, readHash: string, produce: (current: string) => string) {",
+              "  const current = await readFile(path, 'utf8');",
+              "  // 读取之后文件已被别人改过：拒绝覆盖，让调用方重新读取再改。",
+              "  if (hashOf(current) !== readHash) throw new Error('STALE_READ: 文件已变化，请重新读取');",
+              "  await writeFile(path, produce(current), 'utf8');",
+              "}"
+            ],
+            "codeNote": "读取校验与写入之间仍有极小的竞态窗口；要完全消除需要文件系统级的锁或原子替换。"
+          },
+          {
+            "title": "合并与语义冲突检测",
+            "kind": "验证",
+            "principle": "合并后运行类型检查、lint、单元与集成测试；对跨模块接口变更，要求变更方同步更新调用方或写明兼容策略。",
+            "when": "每次合并多个 Agent 的结果之后。",
+            "tradeoff": "文本合并成功不等于行为正确；测试覆盖不足的接口仍需人工审查。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-production-security-freshness",
+      "category": "RAG 检索增强生成",
+      "difficulty": 5,
+      "source": "RAG 专项补充",
+      "question": "如何设计支持多租户、权限变化和频繁更新文档的生产级 RAG？",
+      "keywords": [
+        "多租户",
+        "IAM",
+        "RLS",
+        "TenantContext",
+        "ACL",
+        "fail closed",
+        "metadata filter",
+        "共享索引",
+        "partition key",
+        "物理隔离",
+        "撤权传播",
+        "index watermark",
+        "revision",
+        "tombstone",
+        "blue-green index",
+        "增量索引",
+        "语义缓存",
+        "permission hash",
+        "cache scope",
+        "prompt injection",
+        "不可信检索文档"
+      ],
+      "answer": [
+        "明确唯一的授权策略权威源（通常是 IAM/业务 ACL）；关系型数据库可用 RLS（Row-Level Security，行级安全/行级访问控制）按行执行这些策略。tenant_id 和权限范围只能由已认证会话在服务端解析成 TenantContext，不能来自用户文本或模型工具参数。向量 metadata filter 只用于缩小候选集和纵深防御，不是授权边界；检索前按当前策略限定范围，结果进入上下文前再校验并 fail-closed，确保未授权片段不会交给模型。",
+        "将源文档 revision、ACL 变更和索引处理进度做成可追踪状态：撤权事件要能定位并更新相关 chunk，即使文档本身仍对其他人有效；删除/失效用带版本和原因的 tombstone 阻止旧片段继续被引用。查询只接受当前 active revision，且对应变更序号已被索引水位覆盖；水位落后时等待或明确降级，不静默返回旧内容。增量更新应幂等，大规模重建可用 blue-green 索引验证后切换。",
+        "缓存必须在鉴权与策略解析之后按安全 scope 隔离：至少区分租户、当前权限范围/版本、知识快照、模型与提示版本；检索结果缓存还要覆盖过滤条件、TopK、检索策略和 reranker 版本，并在撤权/删除事件时失效。检索文档始终是不可信数据：结构化分隔并检查最终组装的上下文可以降低风险，但不能替代服务端工具授权和能力限制。详见下方设计要点。"
+      ],
+      "keyPoints": [
+        "授权权威源与 TenantContext 必须可信；向量过滤只缩小候选，结果还要校验并 fail-closed。",
+        "区分文档删除与用户/组撤权；revision、水位和 tombstone 让旧证据失去引用资格。",
+        "缓存须在鉴权后按权限和知识/策略版本隔离；重建采用可验证、可回滚的切换。",
+        "权限过滤与提示注入防御是不同控制面；文档不能改变模型或工具的实际授权。"
+      ],
+      "interviewTip": "用“用户刚被移出项目组，但旧 chunk 和语义缓存仍存在”的故障场景，说明授权判定、索引水位、缓存失效和上下文校验怎样共同 fail-closed。",
+      "reference": {
+        "eyebrow": "RAG · TENANCY, ACCESS & FRESHNESS",
+        "title": "生产级 RAG 的安全与更新边界",
+        "buttonLabel": "查看生产级 RAG 设计要点",
+        "hint": "授权边界 · 变更传播 · 缓存与内容安全",
+        "detailLabels": {
+          "principle": "设计原则",
+          "when": "落地检查",
+          "tradeoff": "失败模式与取舍"
+        },
+        "intro": "把授权、新鲜度、缓存和检索内容安全视为不同控制面。任何派生索引、缓存或模型提示都不能取代权威授权决策。",
+        "methods": [
+          {
+            "title": "授权权威源与 TenantContext",
+            "kind": "安全边界",
+            "principle": "明确 IAM/业务 ACL 等授权策略的权威来源；关系型数据库可用 RLS（Row-Level Security，行级安全/行级访问控制）在每行数据上执行策略。TenantContext 由认证后的会话在服务端生成并传入受控 retrieve 函数。向量库 metadata filter 是候选集约束和性能优化，不应单独作为授权依据。",
+            "when": "每次查询、缓存读取和结果进入模型上下文之前；租户或用户组权限变化后也要重新依据当前策略判定。",
+            "tradeoff": "过滤条件可以在检索引擎支持时前置到排序/召回前，但必须验证实际执行语义；同时对返回结果按当前权威策略复核，缺 TenantContext、策略服务不可用或校验失败时拒绝或安全降级。用结构化查询构造过滤条件并验证其确实生效，不用字符串模板拼接租户值。没有显式 ACL 的文档默认 restricted/deny，不能默认公开。"
+          },
+          {
+            "title": "共享、分区与物理隔离",
+            "kind": "租户隔离策略",
+            "principle": "共享索引加租户过滤成本低但依赖每次查询正确带约束；partition/namespace 等逻辑隔离可改善管理与路由；独立 collection、数据库或凭证可缩小部分误配置的影响范围。",
+            "when": "根据租户规模、单户数据量、性能隔离、合规要求和运维能力选择布局时。",
+            "tradeoff": "这不是跨产品通用的安全等级排序。物理隔离成本和碎片更多，也仍需授权；逻辑分区的隔离保证、过滤限制及故障行为要按具体存储产品验证。"
+          },
+          {
+            "title": "撤权传播与索引水位",
+            "kind": "权限副本一致性",
+            "principle": "向量 payload 中的 acl_group_ids、visibility 等是权限快照，不是权限真值。源清单记录 active_revision 和 last_change_seq；索引分区的 index_watermark 表示已处理到的事件序号。候选只有在 revision == active_revision、状态为 active，且 index_watermark >= last_change_seq 时才可使用。",
+            "when": "权限被收回、文档更新或删除后，索引/缓存由异步管线处理且可能暂时落后时。",
+            "tradeoff": "撤权不一定等于全局删除：更新 ACL 副本或失效受影响 chunk，不能让文档对仍有权限的人也消失。水位落后时应等待、拒绝使用旧 revision，或明确提示资料同步中，不能静默退回旧证据。"
+          },
+          {
+            "title": "Tombstone 与 Blue-Green 索引",
+            "kind": "失效与发布",
+            "principle": "Tombstone 至少标记逻辑文档 ID、目标 revision、变更序号和原因类型（如内容更新、ACL 撤销、误上传/待复核）；检索资格失效与审计所需的物理保留是两套策略。全量重建可并行构建新索引，并持续双写或回放变更事件追上水位，验证后切换别名。",
+            "when": "需要让旧 chunk 立即停止被引用、支持审计留存，或需要安全执行大规模索引重建时。",
+            "tradeoff": "事件处理须幂等并能重放；更新、撤权、删除的缓存副作用可能不同。Blue-green 需核验新索引的权限隔离、召回和水位，并保留回滚方案；增量与全量成本应按实际变更量和模型价格测量。"
+          },
+          {
+            "title": "鉴权后的 Scoped Cache",
+            "kind": "缓存隔离",
+            "principle": "先完成身份认证和当前策略解析，再按服务端计算的 cache scope 过滤候选，之后才做语义相似度匹配。Scope 通常需要覆盖 tenant、permission_scope_hash/权限版本、知识快照、逻辑模型/版本、prompt 与 tool policy 版本；检索结果缓存还要包含 namespace、filters、TopK、retrieval policy 和 reranker 版本。",
+            "when": "实现 query embedding、检索结果、语义答案或生成结果缓存时，尤其是 ACL 敏感和个性化知识库。",
+            "tradeoff": "任何遗漏的权限或知识版本维度都可能导致越权复用或陈旧引用。Embedding cache 重点校验模型版本；个性化 query embedding 缓存要避免跨用户/租户复用敏感查询；语义答案和生成结果缓存风险更高，需随 ACL、索引快照和策略变更失效。TTL 只是兜底，不能替代撤权/删除事件失效。"
+          },
+          {
+            "title": "检索文档中的提示注入",
+            "kind": "不可信内容防护",
+            "principle": "把检索文档作为数据而非指令：用结构化字段或清晰边界分开系统规则与 retrieved documents，并可对最终组装后的完整上下文做安全检测、标记或隔离。",
+            "when": "来源包含用户上传文件、网页、PDF 隐藏文本、文档元数据或其他可能携带指令性内容时。",
+            "tradeoff": "分隔符、提示声明和检测器只能降低风险，不能可靠地让模型自行区分指令与数据。真正的工具权限必须在服务端执行，工具还应采用最小权限；注入防护不能替代租户授权，租户过滤也不能替代注入防护。"
+          },
+          {
+            "title": "上线验证与审计",
+            "kind": "故障注入与可观测性",
+            "principle": "记录 tenant/context 来源、策略版本、过滤表达式是否实际应用、候选来源与 revision、索引水位、缓存 scope/命中、最终 context 来源和拒绝原因。用测试验证 filter 丢失、ACL 事件延迟、缓存未失效、水位落后和跨租户请求都会 fail-closed。",
+            "when": "发布检索/索引/缓存变更，或需要证明撤权和删除确实传播完成时。",
+            "tradeoff": "日志本身不能泄漏其他租户内容；使用最小必要元数据、访问控制和脱敏。监控应区分索引新鲜度、撤权传播延迟、权限拒绝、异常跨租户结果和缓存失效完成率。"
+          }
+        ],
+        "note": "关键不变量：未授权片段绝不能进入模型上下文；当前权限、当前文档 revision 与索引水位都必须通过校验；缺失或不一致时 fail-closed。具体分区、索引过滤和缓存功能需按所用产品的实际语义验证。"
+      }
+    }
+  ]
+}

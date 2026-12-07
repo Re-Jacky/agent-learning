@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f7f4" />
+    <meta
+      name="description"
+      content="一份可扩展的 Agent 面试题库：按主题浏览、搜索问题，先思考再展开参考答案。"
+    />
+    <title>Agent 面试题库 · Interview Notes</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">跳到题目</a>
+
+    <div class="page-shell">
+      <header class="site-header">
+        <a class="brand" href="./" aria-label="Agent Notes 首页">
+          <span class="brand-mark" aria-hidden="true">A</span>
+          <span class="brand-copy">
+            <span class="brand-name">Agent Notes</span>
+            <span class="brand-caption">INTERVIEW PLAYBOOK</span>
+          </span>
+        </a>
+        <span class="header-note">
+          <span class="status-dot" aria-hidden="true"></span>
+          一份可以持续扩展的题库
+        </span>
+      </header>
+
+      <main id="main-content">
+        <section class="hero" aria-labelledby="page-title">
+          <div class="hero-copy">
+            <p class="eyebrow hero-eyebrow">AGENT ENGINEERING · 面试知识库</p>
+            <h1 id="page-title">把 Agent 讲明白，<br /><span>从问题开始。</span></h1>
+            <p class="hero-description">
+              从基础概念到工程实践，整理常见 Agent 面试问题。答案默认折叠，先想一遍，再展开查看思路。
+            </p>
+            <div class="hero-stats" aria-label="题库概览">
+              <span><strong id="hero-question-count">—</strong> 道问题</span>
+              <span class="stat-divider" aria-hidden="true"></span>
+              <span><strong id="hero-category-count">—</strong> 个主题</span>
+            </div>
+          </div>
+
+          <aside class="hero-loop" aria-label="Agent 执行环节示意">
+            <div class="loop-heading">
+              <span class="eyebrow">THE AGENT LOOP</span>
+              <span class="loop-index">01 — 04</span>
+            </div>
+            <ol class="loop-steps">
+              <li><span class="loop-number">01</span><span><strong>观察</strong><small>输入与上下文</small></span></li>
+              <li><span class="loop-number">02</span><span><strong>规划</strong><small>选择下一步行动</small></span></li>
+              <li><span class="loop-number">03</span><span><strong>行动</strong><small>调用工具或回答</small></span></li>
+              <li><span class="loop-number">04</span><span><strong>校验</strong><small>继续、修正或停止</small></span></li>
+            </ol>
+          </aside>
+        </section>
+
+        <section class="search-section" aria-label="搜索题目">
+          <div class="search-box">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.7" />
+              <path d="m16 16 4.2 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+            </svg>
+            <label class="visually-hidden" for="search-input">搜索题目、答案或关键词</label>
+            <input
+              id="search-input"
+              type="search"
+              placeholder="搜索题目、答案或关键词…"
+              autocomplete="off"
+              aria-controls="question-list"
+            />
+            <button id="clear-search" class="clear-search" type="button" aria-label="清除搜索" hidden>
+              清除
+            </button>
+            <kbd class="search-shortcut" aria-hidden="true">⌘ K</kbd>
+          </div>
+          <p class="search-hint">试试搜索「RAG」「工具调用」或「记忆」</p>
+        </section>
+
+        <div class="content-layout">
+          <aside class="sidebar" aria-label="题目分类">
+            <div class="sidebar-heading">
+              <span class="section-index">01</span>
+              <div>
+                <p class="eyebrow">BROWSE BY TOPIC</p>
+                <h2>按主题浏览</h2>
+              </div>
+            </div>
+            <nav id="category-list" class="category-list" aria-label="筛选题目分类">
+              <span class="category-loading">正在读取分类…</span>
+            </nav>
+            <div class="sidebar-note">
+              <span class="note-rule" aria-hidden="true"></span>
+              <p>先用自己的话回答，再打开参考思路。面试时，表达取舍和边界也很重要。</p>
+            </div>
+          </aside>
+
+          <section class="question-section" aria-labelledby="question-section-title">
+            <div class="question-toolbar">
+              <div>
+                <p class="eyebrow">QUESTION BANK</p>
+                <h2 id="question-section-title">面试问题 <span id="result-count" role="status" aria-live="polite">读取中…</span></h2>
+                <p id="score-summary" class="score-summary" role="status" aria-live="polite">完成自评后显示难度加权得分</p>
+              </div>
+              <button id="toggle-all" class="toggle-all" type="button" disabled>
+                <span class="toggle-all-mark" aria-hidden="true"></span>
+                <span id="toggle-all-label">展开全部答案</span>
+              </button>
+            </div>
+
+            <p id="scoring-note" class="scoring-note">正在读取评分说明…</p>
+
+            <div id="question-list" class="question-list" aria-busy="true">
+              <div class="loading-state">正在读取题库…</div>
+            </div>
+
+            <div id="empty-state" class="empty-state" hidden>
+              <span class="empty-mark" aria-hidden="true">?</span>
+              <h3 id="empty-title">没有找到匹配的问题</h3>
+              <p id="empty-description">试试换一个关键词，或选择其他主题。</p>
+            </div>
+
+            <div id="load-error" class="load-error" role="alert" hidden>
+              <h3>题库暂时无法读取</h3>
+              <p id="error-message"></p>
+              <p class="error-help">请在项目目录运行 <code>python3 -m http.server 8000</code>，再访问 <code>http://localhost:8000</code>。</p>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <footer class="site-footer">
+        <span>AGENT NOTES <span class="footer-dot" aria-hidden="true">·</span> 持续练习，持续更新</span>
+        <span>题库数据来自 <code>data/questions.json</code></span>
+      </footer>
+    </div>
+
+    <dialog
+      id="reference-dialog"
+      class="reference-dialog"
+      aria-labelledby="reference-title"
+      aria-describedby="reference-intro"
+    >
+      <div class="reference-panel">
+        <header class="reference-header">
+          <div>
+            <p id="reference-eyebrow" class="eyebrow reference-eyebrow">RAG · REFERENCE</p>
+            <h2 id="reference-title" class="reference-title">常见文档切分方式</h2>
+          </div>
+          <button id="reference-close" class="reference-close" type="button" aria-label="关闭补充说明">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </button>
+        </header>
+        <div class="reference-scroll">
+          <p id="reference-intro" class="reference-intro"></p>
+          <div id="reference-methods" class="reference-methods"></div>
+          <p id="reference-note" class="reference-note" hidden></p>
+        </div>
+        <footer class="reference-footer">
+          <span>按 ESC 或点击遮罩关闭</span>
+          <button id="reference-done" class="reference-done" type="button">知道了</button>
+        </footer>
+      </div>
+    </dialog>
+  </body>
+</html>
